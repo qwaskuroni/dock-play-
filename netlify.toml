@@ -5,6 +5,11 @@
 [build.environment]
   NODE_VERSION = "22"
 
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["firebase-applet-config.json"]
+
 # Allow external casino websites to embed PlayDock games via iframe
 # and send origin referrer so API Key domain allowlists can verify callers.
 [[headers]]
@@ -13,7 +18,13 @@
     Content-Security-Policy = "frame-ancestors *"
     Referrer-Policy = "strict-origin-when-cross-origin"
     X-Content-Type-Options = "nosniff"
-    Access-Control-Allow-Origin = "*"
+
+# Keep wallet proxy responses uncached and strictly same-origin
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    Cache-Control = "no-store"
+    X-Content-Type-Options = "nosniff"
 
 # Fast caching for static game images and scripts
 [[headers]]
@@ -26,6 +37,13 @@
   [headers.values]
     Content-Security-Policy = "frame-ancestors *"
     Cache-Control = "public, max-age=300"
+
+# Route Seamless Wallet Callback API to Netlify Function (must precede SPA fallback)
+[[redirects]]
+  from = "/api/embed/wallet"
+  to = "/.netlify/functions/embed-wallet"
+  status = 200
+  force = true
 
 # Preserve static game files and SPA routes cleanly
 [[redirects]]
