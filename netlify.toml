@@ -1,0 +1,34 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Allow external casino websites to embed PlayDock games via iframe
+# and send origin referrer so API Key domain allowlists can verify callers.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Access-Control-Allow-Origin = "*"
+
+# Fast caching for static game images and scripts
+[[headers]]
+  for = "/src/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/games/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors *"
+    Cache-Control = "public, max-age=300"
+
+# Preserve static game files and SPA routes cleanly
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

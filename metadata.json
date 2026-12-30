@@ -1,0 +1,6 @@
+{
+  "name": "PlayDock",
+  "description": "Fast, mobile-first HTML5 gaming portal with instant play, categories, live search, favorites, and a responsive game player.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

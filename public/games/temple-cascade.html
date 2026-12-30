@@ -1,0 +1,2164 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>Temple Cascade — PlayDock</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@600;700&family=Hind+Siliguri:wght@600;700&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet" />
+<script src="/playdock-config-bridge.js"></script>
+<script src="/playdock-loader.js" data-game-title="Temple Cascade"></script>
+<style>
+  :root {
+    --gold: #facc15;
+    --gold-deep: #b45309;
+    --jade: #0d9488;
+    --jade-dark: #042f2e;
+    --cyan: #22d3ee;
+    --cyan-glow: rgba(34, 211, 238, 0.78);
+    --amber: #f59e0b;
+    --stone-light: #8f8470;
+    --stone-mid: #615849;
+    --stone-dark: #3b342a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    width: 100%; height: 100dvh; overflow: hidden;
+    font-family: 'Hind Siliguri', 'Outfit', system-ui, sans-serif;
+    background: #031516; color: #fff;
+    user-select: none; touch-action: manipulation;
+  }
+
+  /* Lush Sunlit Aztec Waterfall Stage */
+  .stage {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    background:
+      linear-gradient(180deg, rgba(2,22,24,0.34) 0%, rgba(2,26,28,0.16) 44%, rgba(3,28,32,0.58) 76%, rgba(2,18,20,0.92) 100%),
+      url('/src/assets/images/az_bg_1798598842973.jpg') center/cover no-repeat,
+      #062626;
+    padding: max(4px, env(safe-area-inset-top)) 5px max(4px, env(safe-area-inset-bottom));
+    overflow: hidden;
+  }
+  .stage.fs-mode {
+    background:
+      linear-gradient(180deg, rgba(16,8,38,0.44) 0%, rgba(8,36,52,0.22) 48%, rgba(4,24,42,0.72) 82%, rgba(2,12,24,0.96) 100%),
+      url('/src/assets/images/az_bg_1798598842973.jpg') center/cover no-repeat,
+      #071c2b;
+  }
+  .stage.shake-sm { animation: shakeSm 260ms ease-out; }
+  .stage.shake-lg { animation: shakeLg 460ms ease-out; }
+  @keyframes shakeSm {
+    0%,100%{transform:translate(0,0)} 20%{transform:translate(-3px,2px)} 45%{transform:translate(3px,-2px)} 70%{transform:translate(-2px,1px)}
+  }
+  @keyframes shakeLg {
+    0%,100%{transform:translate(0,0)} 15%{transform:translate(-6px,4px)} 32%{transform:translate(6px,-5px)} 50%{transform:translate(-5px,-3px)} 68%{transform:translate(5px,4px)} 84%{transform:translate(-2px,1px)}
+  }
+
+  #fxCanvas {
+    position: fixed; inset: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 80;
+  }
+
+  /* Main Vertical Mobile Column */
+  .cabinet {
+    position: relative; z-index: 10;
+    width: 100%; max-width: 470px; height: 100%;
+    display: flex; flex-direction: column; justify-content: space-between;
+  }
+
+  /* Top Temple Crown Bar */
+  .top-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 0 2px; height: 28px; flex-shrink: 0;
+  }
+  .brand-pill {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: 'Outfit', sans-serif; font-weight: 900; font-size: 11px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    color: #cffafe;
+    text-shadow: 0 1px 6px rgba(0,0,0,0.85);
+    background: linear-gradient(180deg, rgba(6,78,59,0.88), rgba(2,44,34,0.92));
+    border: 1.5px solid rgba(250,204,21,0.55);
+    border-radius: 999px; padding: 2px 9px;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+  }
+  .brand-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: linear-gradient(135deg, #22d3ee, #8b5cf6);
+    box-shadow: 0 0 8px #22d3ee;
+  }
+  .ways-plaque {
+    font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: clamp(11px, 3vw, 13px); letter-spacing: 0.09em;
+    color: #ecfeff;
+    background: linear-gradient(180deg, #115e59 0%, #0f4441 55%, #042f2e 100%);
+    border: 2px solid #eab308;
+    border-bottom-width: 3px;
+    border-radius: 8px 8px 14px 14px;
+    padding: 2px 14px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.6), inset 0 1px 0 rgba(254,240,138,0.55);
+    text-shadow: 0 1px 2px #000, 0 0 10px rgba(34,211,238,0.65);
+  }
+  .ways-plaque.fs-active {
+    background: linear-gradient(180deg, #4c1d95, #1e1b4b);
+    border-color: #38bdf8;
+    color: #fef08a;
+    animation: fsPulse 1.1s ease-in-out infinite alternate;
+  }
+  @keyframes fsPulse {
+    from { box-shadow: 0 0 10px rgba(56,189,248,0.6); }
+    to   { box-shadow: 0 0 22px rgba(250,204,21,0.9); }
+  }
+  .top-actions { display: flex; align-items: center; gap: 5px; }
+  .mini-ico {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: grid; place-items: center; cursor: pointer;
+    border: 1.5px solid rgba(250,204,21,0.65);
+    background: linear-gradient(180deg, #0f766e, #042f2e);
+    color: #fef3c7;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+    transition: transform 140ms ease;
+  }
+  .mini-ico:active { transform: scale(0.9); }
+  .mini-ico svg { width: 13px; height: 13px; }
+
+  /* Carved Aztec Stone Frame around the 6-Reel Grid */
+  .grid-frame {
+    position: relative; width: 100%;
+    flex: 1 1 auto; min-height: 230px; max-height: 55dvh;
+    margin-top: 3px;
+    padding: 6px 6px 7px;
+    border-radius: 12px 12px 8px 8px;
+    background:
+      linear-gradient(180deg, #0f514d 0%, #093230 35%, #072221 100%);
+    border: 3px solid #d4a13c;
+    box-shadow:
+      0 10px 26px rgba(0,0,0,0.75),
+      inset 0 0 0 2px rgba(254,240,138,0.32),
+      inset 0 6px 14px rgba(0,0,0,0.65);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  .grid-frame::before, .grid-frame::after {
+    content: ''; position: absolute; top: 0; bottom: 0; width: 4px;
+    background: repeating-linear-gradient(180deg, #eab308 0 10px, #78350f 10px 14px, #0f766e 14px 22px);
+    opacity: 0.72; pointer-events: none; z-index: 4;
+  }
+  .grid-frame::before { left: 0; }
+  .grid-frame::after { right: 0; }
+
+  /* Stone Grid with 6 Vertical Columns */
+  .reels-grid {
+    position: relative; flex: 1;
+    display: grid; grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+    background: linear-gradient(180deg, #1b1713 0%, #2a241d 50%, #161310 100%);
+    border-radius: 6px; padding: 3px;
+    box-shadow: inset 0 4px 12px rgba(0,0,0,0.9);
+    overflow: hidden;
+  }
+  .reel-col {
+    position: relative; display: flex; flex-direction: column; gap: 3px;
+    height: 100%; overflow: visible;
+    perspective: 700px;
+  }
+
+  /* Individual Stone Tile (supports tall span 1, 2, 3) */
+  .tile {
+    position: relative;
+    width: 100%;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+    transform-style: preserve-3d;
+    will-change: transform, opacity;
+    /* Default Mayan carved stone block */
+    background:
+      radial-gradient(circle at 30% 20%, rgba(255,248,220,0.16), transparent 60%),
+      linear-gradient(180deg, #8b806d 0%, #6d6352 46%, #4a4236 100%);
+    border: 1.5px solid #9e917b;
+    box-shadow:
+      inset 0 2px 0 rgba(255,250,235,0.28),
+      inset 0 -3px 6px rgba(0,0,0,0.58),
+      0 2px 4px rgba(0,0,0,0.5);
+  }
+  .tile::before {
+    content: ''; position: absolute; inset: 3px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,244,210,0.16);
+    pointer-events: none; z-index: 2;
+  }
+  /* Subtle Aztec corner step carvings */
+  .tile::after {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(135deg, rgba(255,255,255,0.08) 0 12%, transparent 12% 88%, rgba(0,0,0,0.18) 88% 100%);
+    pointer-events: none; z-index: 2;
+  }
+
+  /* Tall block thematic stone colorings */
+  .tile.s-snake { background: linear-gradient(180deg, #166534, #0f4c28 55%, #052e16); border-color: #4ade80; }
+  .tile.s-monkey { background: linear-gradient(180deg, #7e22ce, #581c87 55%, #2e1065); border-color: #d8b4fe; }
+  .tile.s-fish { background: linear-gradient(180deg, #0369a1, #075985 55%, #082f49); border-color: #38bdf8; }
+  .tile.s-corn { background: linear-gradient(180deg, #92400e, #78350f 55%, #451a03); border-color: #fbbf24; }
+  .tile.s-wild {
+    background: radial-gradient(circle at 50% 45%, #fef08a 0%, #f59e0b 48%, #78350f 100%);
+    border: 2px solid #fef9c3;
+    box-shadow: 0 0 14px rgba(250,204,21,0.7), inset 0 2px 4px rgba(255,255,255,0.7);
+  }
+  .tile.s-scatter {
+    background: radial-gradient(circle at 50% 40%, #fef08a 0%, #0d9488 52%, #042f2e 100%);
+    border: 2px solid #facc15;
+    box-shadow: 0 0 16px rgba(34,211,238,0.85), inset 0 0 12px rgba(250,204,21,0.5);
+  }
+
+  /* Gold-Framed Special Block (flips into WILD on win!) */
+  .tile.gold-frame {
+    border: 2.5px solid #facc15 !important;
+    box-shadow:
+      0 0 0 1px #78350f,
+      0 0 14px rgba(250,204,21,0.68),
+      inset 0 0 10px rgba(254,240,138,0.55),
+      inset 0 2px 0 rgba(255,255,255,0.75) !important;
+  }
+  .tile.gold-frame .gold-sheen {
+    position: absolute; inset: 0; pointer-events: none; z-index: 5;
+    background: linear-gradient(125deg, transparent 22%, rgba(254,249,195,0.45) 48%, transparent 72%);
+    background-size: 220% 220%;
+    animation: goldSheen 2.4s ease-in-out infinite;
+  }
+  @keyframes goldSheen {
+    0% { background-position: 160% 0; }
+    100% { background-position: -60% 160%; }
+  }
+
+  /* Tile Content Artwork */
+  .tile-img {
+    width: 100%; height: 100%; object-fit: cover;
+    display: block; position: relative; z-index: 1;
+    filter: contrast(1.06) saturate(1.1);
+  }
+  .tile.span-2 .tile-img, .tile.span-3 .tile-img {
+    height: 82%; width: 96%; object-fit: contain;
+    border-radius: 6px;
+    filter: drop-shadow(0 4px 8px rgba(0,0,0,0.65)) contrast(1.08) saturate(1.14);
+  }
+  .tile svg.sym-svg {
+    width: 88%; height: 88%; position: relative; z-index: 3;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.68));
+  }
+
+  /* Modern Sculpted Stone-Carved Letters & Numbers (A / K / Q / J / 10) */
+  .stone-glyph {
+    position: relative; z-index: 3;
+    font-family: 'Bungee', 'Outfit', sans-serif;
+    font-weight: 400; line-height: 1;
+    display: flex; align-items: center; justify-content: center;
+    letter-spacing: -0.02em;
+    -webkit-text-stroke: 1.5px rgba(15,12,8,0.85);
+    filter: drop-shadow(0 3px 0 rgba(0,0,0,0.75)) drop-shadow(0 5px 8px rgba(0,0,0,0.45));
+  }
+  .tile.span-1 .stone-glyph { font-size: clamp(22px, 6.4vw, 31px); }
+  .tile.span-2 .stone-glyph { font-size: clamp(27px, 7.6vw, 36px); }
+  .tile.span-3 .stone-glyph { font-size: clamp(31px, 8.6vw, 40px); }
+  .stone-glyph.g-10 { letter-spacing: -0.08em; }
+  .tile.span-1 .stone-glyph.g-10 { font-size: clamp(19px, 5.4vw, 25px); }
+
+  .g-A {
+    background: linear-gradient(180deg, #fecaca 0%, #ef4444 45%, #991b1b 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .g-K {
+    background: linear-gradient(180deg, #fbcfe8 0%, #ec4899 48%, #9d174d 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .g-Q {
+    background: linear-gradient(180deg, #e9d5ff 0%, #a855f7 48%, #581c87 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .g-J {
+    background: linear-gradient(180deg, #bbf7d0 0%, #22c55e 48%, #166534 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .g-10 {
+    background: linear-gradient(180deg, #bae6fd 0%, #0ea5e9 48%, #075985 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+
+  /* Tile Animation States */
+  .tile.drop-in {
+    animation: stoneDrop var(--drop-dur, 290ms) cubic-bezier(.18,1.22,.34,1) both;
+  }
+  @keyframes stoneDrop {
+    0% { transform: translateY(-135%) rotateX(18deg); opacity: 0.2; }
+    72% { transform: translateY(5%) rotateX(0deg); opacity: 1; }
+    100% { transform: translateY(0) rotateX(0deg); opacity: 1; }
+  }
+  .tile.spin-out {
+    animation: stoneOut var(--out-dur, 180ms) ease-in forwards;
+  }
+  @keyframes stoneOut {
+    0% { transform: translateY(0); opacity: 1; }
+    100% { transform: translateY(130%); opacity: 0; }
+  }
+  .tile.winning {
+    z-index: 12;
+    border-color: #fef08a !important;
+    box-shadow: 0 0 22px #22d3ee, 0 0 12px #facc15, inset 0 0 14px rgba(254,240,138,0.85) !important;
+    animation: tileWinPulse 340ms ease-in-out infinite alternate;
+  }
+  @keyframes tileWinPulse {
+    from { transform: scale(1); filter: brightness(1.08); }
+    to   { transform: scale(1.05); filter: brightness(1.38); }
+  }
+  .tile.shatter {
+    animation: tileShatter var(--shat-dur, 260ms) cubic-bezier(.4,0,.8,.6) forwards;
+  }
+  @keyframes tileShatter {
+    0% { transform: scale(1.04); opacity: 1; filter: brightness(1.8); }
+    100% { transform: scale(0.25) rotate(12deg); opacity: 0; filter: brightness(2.2); }
+  }
+  .tile.flip-wild {
+    animation: flipWild var(--flip-dur, 420ms) cubic-bezier(.22,1.28,.36,1) both;
+  }
+  @keyframes flipWild {
+    0% { transform: perspective(500px) rotateY(0deg) scale(1); filter: brightness(1.3); }
+    45% { transform: perspective(500px) rotateY(90deg) scale(1.16); filter: brightness(2); }
+    100% { transform: perspective(500px) rotateY(0deg) scale(1); filter: brightness(1.15); }
+  }
+  .tile.scatter-land {
+    animation: scatterLand 460ms cubic-bezier(.2,1.5,.35,1) both;
+  }
+  @keyframes scatterLand {
+    0% { transform: scale(0.6); filter: brightness(2); }
+    60% { transform: scale(1.12); filter: brightness(1.5); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+
+  /* WIN Display Banner directly under Grid (Bengali 'উইন') */
+  .win-banner {
+    position: relative; z-index: 14;
+    width: 82%; margin: -4px auto 0;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 4px 16px;
+    background: linear-gradient(180deg, #0b4f4a 0%, #052c29 58%, #021d1b 100%);
+    border: 2.5px solid #d4a13c;
+    border-radius: 6px 6px 16px 16px;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.75), inset 0 1px 0 rgba(254,240,138,0.45);
+  }
+  .win-banner .w-lbl {
+    font-family: 'Hind Siliguri', sans-serif; font-weight: 700;
+    font-size: clamp(13px, 3.6vw, 16px); color: #67e8f9;
+    text-shadow: 0 1px 3px #000, 0 0 10px rgba(34,211,238,0.75);
+  }
+  .win-banner .w-val {
+    font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: clamp(18px, 5vw, 24px); letter-spacing: 0.04em;
+    color: #fef08a; font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 0 #713f12, 0 0 14px rgba(250,204,21,0.65);
+    min-width: 72px; text-align: center;
+  }
+  .win-banner.win-glow {
+    border-color: #22d3ee;
+    animation: bannerGlow 360ms ease-out;
+  }
+  @keyframes bannerGlow {
+    0% { transform: scale(1); filter: brightness(1); }
+    45% { transform: scale(1.06); filter: brightness(1.5); box-shadow: 0 0 26px rgba(34,211,238,0.9); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+
+  /* Twin Serpent Waterfall + Center Glowing Multiplier Orb */
+  .waterfall-stage {
+    position: relative; z-index: 12;
+    width: 100%; height: clamp(86px, 14dvh, 118px);
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+    margin-top: -4px; flex-shrink: 0;
+  }
+
+  /* Animated Twin Turquoise Waterfalls */
+  .spout-row {
+    position: absolute; top: 4px; left: 0; right: 0; bottom: 0;
+    display: flex; align-items: flex-start; justify-content: space-between;
+    padding: 0 14%; pointer-events: none;
+  }
+  .serpent-spout {
+    position: relative; width: 46px; display: flex; flex-direction: column; align-items: center;
+  }
+  .serpent-head {
+    width: 44px; height: 28px; position: relative; z-index: 3;
+    filter: drop-shadow(0 3px 6px rgba(0,0,0,0.75));
+  }
+  .serpent-spout.right .serpent-head { transform: scaleX(-1); }
+  .water-stream {
+    width: 22px; height: 84px; margin-top: -6px; border-radius: 0 0 10px 10px;
+    background:
+      repeating-linear-gradient(180deg,
+        rgba(207,250,254,0.88) 0px,
+        rgba(34,211,238,0.75) 14px,
+        rgba(14,165,233,0.45) 26px,
+        rgba(207,250,254,0.88) 38px);
+    background-size: 100% 38px;
+    animation: waterFlow 0.72s linear infinite;
+    box-shadow: 0 0 14px rgba(34,211,238,0.65);
+    opacity: 0.92;
+    transition: filter 220ms ease, box-shadow 220ms ease;
+  }
+  .waterfall-stage.surge .water-stream {
+    animation-duration: 0.28s;
+    filter: brightness(1.55);
+    box-shadow: 0 0 28px rgba(103,232,249,0.98), 0 0 42px rgba(250,204,21,0.55);
+  }
+  @keyframes waterFlow {
+    from { background-position: 0 0; }
+    to   { background-position: 0 38px; }
+  }
+  .water-mist {
+    width: 44px; height: 14px; margin-top: -10px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(236,254,255,0.9) 0%, rgba(34,211,238,0.35) 55%, transparent 75%);
+    animation: mistPulse 1.4s ease-in-out infinite alternate;
+  }
+  @keyframes mistPulse {
+    from { transform: scale(0.85); opacity: 0.55; }
+    to   { transform: scale(1.22); opacity: 0.95; }
+  }
+
+  /* Glowing Cyan Multiplier Orb (Hero Element!) */
+  .mult-orb-wrap {
+    position: relative; z-index: 5;
+    width: clamp(86px, 24vw, 108px); height: clamp(66px, 11dvh, 84px);
+    display: flex; align-items: center; justify-content: center;
+    margin-top: -2px;
+  }
+  .orb-ripple {
+    position: absolute; inset: 0; border-radius: 50%;
+    border: 3px solid #67e8f9; opacity: 0; pointer-events: none;
+  }
+  .orb-ripple.pop {
+    animation: orbRippleAnim 540ms cubic-bezier(.12,.85,.24,1) forwards;
+  }
+  .orb-ripple.gold { border-color: #fde047; }
+  @keyframes orbRippleAnim {
+    0% { transform: scale(0.75); opacity: 1; }
+    100% { transform: scale(2.15); opacity: 0; }
+  }
+
+  .mult-orb {
+    position: relative; width: 100%; height: 100%;
+    border-radius: 0 0 60px 60px;
+    background:
+      radial-gradient(circle at 50% 34%, #e0f2fe 0%, #38bdf8 34%, #0284c7 68%, #075985 100%);
+    border: 3px solid #0ea5e9;
+    border-top: 2px solid #bae6fd;
+    box-shadow:
+      0 8px 24px rgba(14,165,233,0.75),
+      0 0 28px rgba(34,211,238,0.65),
+      inset 0 -10px 18px rgba(4,47,46,0.55),
+      inset 0 4px 10px rgba(255,255,255,0.68);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .mult-orb.high {
+    background:
+      radial-gradient(circle at 50% 34%, #fef9c3 0%, #22d3ee 40%, #0284c7 72%, #1e3a8a 100%);
+    border-color: #facc15;
+    box-shadow: 0 0 34px rgba(250,204,21,0.85), 0 0 42px rgba(34,211,238,0.8);
+  }
+  .mult-orb.fs {
+    background:
+      radial-gradient(circle at 50% 30%, #fef08a 0%, #a855f7 45%, #4c1d95 82%, #1e1b4b 100%);
+    border-color: #67e8f9;
+    box-shadow: 0 0 36px rgba(168,85,247,0.9), 0 0 28px rgba(34,211,238,0.8);
+  }
+  .mult-orb::after {
+    content: ''; position: absolute; left: 10%; right: 10%; top: 8%; height: 28%;
+    border-radius: 50%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.62), transparent);
+    pointer-events: none;
+  }
+  .mult-val {
+    position: relative; z-index: 3;
+    font-family: 'Bungee', 'Chakra Petch', sans-serif;
+    font-size: clamp(27px, 7.6vw, 38px); line-height: 1;
+    letter-spacing: 0.01em;
+    background: linear-gradient(180deg, #fef9c3 0%, #facc15 48%, #d97706 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 1.8px #451a03;
+    filter: drop-shadow(0 3px 0 #1e1b4b) drop-shadow(0 0 12px rgba(250,204,21,0.85));
+    font-variant-numeric: tabular-nums;
+  }
+  .mult-sub {
+    position: relative; z-index: 3;
+    font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: 9px; letter-spacing: 0.14em; color: #e0f2fe;
+    text-transform: uppercase; margin-top: 1px;
+    text-shadow: 0 1px 2px #000;
+  }
+  .mult-orb.slam {
+    animation: orbSlam 460ms cubic-bezier(.16,1.48,.3,1) both;
+  }
+  @keyframes orbSlam {
+    0% { transform: scale(1); filter: brightness(1); }
+    32% { transform: scale(1.42) translateY(-4px); filter: brightness(1.85); }
+    64% { transform: scale(0.92); filter: brightness(1.28); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+  .mult-val.roll-in {
+    animation: numRoll 340ms cubic-bezier(.16,1.5,.34,1) both;
+  }
+  @keyframes numRoll {
+    0% { transform: translateY(48%) scale(0.7); opacity: 0; }
+    60% { transform: translateY(-6%) scale(1.18); opacity: 1; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+
+  /* Buy Feature Carved Amber Button */
+  .buy-feature-btn {
+    position: relative; z-index: 8; margin-top: -10px;
+    padding: 4px 18px 5px;
+    border-radius: 10px; cursor: pointer;
+    font-family: 'Outfit', sans-serif; font-weight: 900;
+    font-size: clamp(13px, 3.6vw, 15px); letter-spacing: 0.02em;
+    color: #fffbeb;
+    background: linear-gradient(180deg, #fbbf24 0%, #ea580c 60%, #9a3412 100%);
+    border: 2.5px solid #fef08a;
+    box-shadow: 0 4px 0 #451a03, 0 8px 18px rgba(0,0,0,0.65), 0 0 14px rgba(251,146,60,0.55);
+    text-shadow: 0 2px 0 #7c2d12;
+    transition: transform 130ms ease, filter 130ms ease;
+  }
+  .buy-feature-btn:hover { filter: brightness(1.08); }
+  .buy-feature-btn:active { transform: translateY(2px) scale(0.97); }
+  .buy-feature-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* Energy Comet Streak (Flies from Grid into Orb on Multiply) */
+  .energy-comet {
+    position: fixed; width: 16px; height: 16px; border-radius: 50%;
+    pointer-events: none; z-index: 75;
+    background: radial-gradient(circle, #ffffff 0%, #67e8f9 45%, rgba(250,204,21,0.2) 100%);
+    box-shadow: 0 0 18px #22d3ee, 0 0 28px #facc15;
+    transform: translate(-50%, -50%);
+  }
+
+  /* Realistic Multiplier Drop-and-Multiply Showdown */
+  .win-popup-stage {
+    position: fixed; z-index: 82; pointer-events: none;
+    transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 8px 22px 10px;
+    border-radius: 18px;
+    background:
+      radial-gradient(circle at 50% 35%, rgba(14,116,144,0.92) 0%, rgba(4,47,46,0.96) 72%, rgba(2,22,22,0.98) 100%);
+    border: 2.5px solid #facc15;
+    box-shadow:
+      0 10px 30px rgba(0,0,0,0.82),
+      0 0 26px rgba(34,211,238,0.68),
+      inset 0 2px 0 rgba(254,240,138,0.58);
+    min-width: 148px;
+    will-change: transform, opacity;
+  }
+  .win-popup-stage.hit {
+    border-color: #fef08a;
+    background:
+      radial-gradient(circle at 50% 40%, rgba(250,204,21,0.92) 0%, rgba(234,88,12,0.92) 48%, rgba(6,44,44,0.98) 100%);
+    box-shadow:
+      0 0 46px rgba(250,204,21,0.98),
+      0 0 70px rgba(34,211,238,0.75),
+      inset 0 0 18px rgba(255,255,255,0.65);
+  }
+  .win-popup-tag {
+    font-family: 'Hind Siliguri', 'Chakra Petch', sans-serif;
+    font-weight: 700; font-size: 11px; letter-spacing: 0.08em;
+    color: #a5f3fc; text-transform: uppercase;
+    text-shadow: 0 1px 3px #000;
+    line-height: 1.1; margin-bottom: 2px;
+  }
+  .win-popup-stage.hit .win-popup-tag { color: #fef9c3; }
+  .win-popup-amt {
+    font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: clamp(28px, 8.6vw, 42px); line-height: 1.02;
+    color: #fef08a; font-variant-numeric: tabular-nums;
+    text-shadow: 0 3px 0 #451a03, 0 0 18px rgba(250,204,21,0.85);
+    white-space: nowrap;
+  }
+  .win-popup-stage.hit .win-popup-amt {
+    color: #ffffff;
+    text-shadow: 0 3px 0 #7c2d12, 0 0 24px #fef08a, 0 0 38px #22d3ee;
+  }
+  .win-popup-eq {
+    font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: 12px; color: #fde047; letter-spacing: 0.05em;
+    text-shadow: 0 1px 4px #000; margin-top: 2px;
+  }
+
+  .flying-mult-badge {
+    position: fixed; z-index: 86; pointer-events: none;
+    transform: translate(-50%, -50%);
+    padding: 6px 16px;
+    border-radius: 999px;
+    background:
+      radial-gradient(circle at 40% 30%, #fef9c3 0%, #38bdf8 48%, #0369a1 90%);
+    border: 3px solid #fef08a;
+    box-shadow:
+      0 0 34px rgba(34,211,238,0.95),
+      0 0 22px rgba(250,204,21,0.92),
+      0 8px 20px rgba(0,0,0,0.7);
+    font-family: 'Bungee', 'Chakra Petch', sans-serif;
+    font-size: clamp(28px, 8vw, 40px); line-height: 1;
+    color: #fef08a;
+    -webkit-text-stroke: 2px #451a03;
+    text-shadow: 0 3px 0 #1e1b4b, 0 0 16px #fef08a;
+    will-change: transform, left, top, opacity;
+  }
+  .flying-mult-badge.fs-badge {
+    background:
+      radial-gradient(circle at 40% 30%, #fef08a 0%, #c084fc 48%, #581c87 92%);
+    border-color: #67e8f9;
+    box-shadow: 0 0 38px rgba(192,132,252,0.98), 0 0 26px rgba(34,211,238,0.9);
+  }
+
+  .impact-ring {
+    position: fixed; z-index: 84; pointer-events: none;
+    width: 64px; height: 64px; border-radius: 50%;
+    border: 4px solid #fef08a;
+    transform: translate(-50%, -50%) scale(0.4);
+    box-shadow: 0 0 20px #22d3ee, inset 0 0 16px #fef08a;
+  }
+  .impact-ring.cyan { border-color: #67e8f9; border-width: 3px; }
+  .impact-flash {
+    position: fixed; z-index: 85; pointer-events: none;
+    width: 140px; height: 140px; border-radius: 50%;
+    transform: translate(-50%, -50%) scale(0.3);
+    background: radial-gradient(circle, rgba(255,255,255,0.96) 0%, rgba(254,240,138,0.85) 35%, rgba(34,211,238,0.3) 65%, transparent 100%);
+  }
+  .mult-orb.launching {
+    transform: scale(0.84);
+    filter: brightness(0.75);
+    transition: transform 140ms ease, filter 140ms ease;
+  }
+
+  /* Bottom Altar Control Deck */
+  .control-deck {
+    position: relative; z-index: 16;
+    width: 100%; padding: 4px 8px 2px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    flex-shrink: 0;
+  }
+  .ctrl-left, .ctrl-right {
+    display: flex; align-items: center; gap: 7px; flex: 1;
+  }
+  .ctrl-right { justify-content: flex-end; }
+
+  .orb-btn {
+    width: clamp(40px, 11vw, 46px); height: clamp(40px, 11vw, 46px);
+    border-radius: 50%; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 35% 30%, #34d399 0%, #059669 52%, #064e3b 100%);
+    border: 2.5px solid #fde68a;
+    color: #fff;
+    box-shadow: 0 4px 0 #022c22, 0 6px 14px rgba(0,0,0,0.6), inset 0 2px 3px rgba(255,255,255,0.45);
+    transition: transform 120ms ease, filter 140ms ease;
+    position: relative;
+  }
+  .orb-btn:active { transform: translateY(2px) scale(0.94); }
+  .orb-btn svg { width: 19px; height: 19px; }
+  .orb-btn .btn-lbl {
+    font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: 8px; letter-spacing: 0.04em; line-height: 1; margin-top: 1px;
+    text-shadow: 0 1px 2px #000;
+  }
+  .orb-btn.active {
+    background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 52%, #b45309 100%);
+    border-color: #fff;
+    box-shadow: 0 0 18px rgba(250,204,21,0.9), 0 4px 0 #451a03;
+    color: #1c1917;
+  }
+  .orb-btn.active .btn-lbl { color: #1c1917; text-shadow: none; }
+  .orb-btn.stop-active {
+    background: radial-gradient(circle at 35% 30%, #fca5a5 0%, #dc2626 56%, #7f1d1d 100%);
+    border-color: #fef08a;
+    box-shadow: 0 0 18px rgba(239,68,68,0.9), 0 4px 0 #450a0a;
+    animation: stopPulse 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes stopPulse {
+    from { filter: brightness(1); } to { filter: brightness(1.3); }
+  }
+  .orb-btn.bet-step {
+    width: clamp(36px, 9.8vw, 42px); height: clamp(36px, 9.8vw, 42px);
+    background: radial-gradient(circle at 35% 30%, #a16207 0%, #713f12 60%, #451a03 100%);
+    font-family: 'Bungee', sans-serif; font-size: 20px; color: #fef08a;
+  }
+
+  /* Blazing Golden Sun SPIN Wheel */
+  .spin-wheel {
+    position: relative; width: clamp(68px, 18.5vw, 78px); height: clamp(68px, 18.5vw, 78px);
+    border-radius: 50%; cursor: pointer; flex-shrink: 0;
+    background:
+      radial-gradient(circle at 50% 45%, #fef9c3 0%, #facc15 36%, #ea580c 72%, #7c2d12 100%);
+    border: 3.5px solid #fef08a;
+    box-shadow:
+      0 0 0 3px #065f46,
+      0 0 24px rgba(250,204,21,0.8),
+      0 6px 14px rgba(0,0,0,0.75),
+      inset 0 2px 6px rgba(255,255,255,0.75);
+    display: grid; place-items: center;
+    transition: transform 140ms ease, filter 140ms ease;
+  }
+  .spin-wheel:hover { filter: brightness(1.08); }
+  .spin-wheel:active { transform: scale(0.93); }
+  .spin-wheel:disabled { opacity: 0.6; cursor: not-allowed; }
+  .spin-wheel svg {
+    width: 78%; height: 78%;
+    filter: drop-shadow(0 2px 4px rgba(120,53,15,0.85));
+  }
+  .spin-wheel.spinning svg { animation: wheelSpin 0.65s linear infinite; }
+  @keyframes wheelSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  /* Bottom Bengali Balance / Win / Bet Bar */
+  .hud-strip {
+    position: relative; z-index: 16;
+    display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 3px;
+    margin-top: 2px; flex-shrink: 0;
+    background: linear-gradient(180deg, #926f34 0%, #5c431b 38%, #2e200a 100%);
+    border: 2px solid #eab308; border-radius: 9px;
+    padding: 3px 4px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.75), inset 0 1px 0 rgba(254,240,138,0.55);
+  }
+  .hud-cell {
+    background: linear-gradient(180deg, #0d2b2a 0%, #051615 100%);
+    border: 1px solid rgba(250,204,21,0.35);
+    border-radius: 6px; padding: 2px 6px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .hud-cell .lbl {
+    font-family: 'Hind Siliguri', sans-serif; font-weight: 700;
+    font-size: 10px; color: #fde68a; line-height: 1.1;
+  }
+  .hud-cell .val {
+    font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: clamp(12px, 3.6vw, 15px); color: #fefce8;
+    line-height: 1.15; font-variant-numeric: tabular-nums;
+  }
+  .hud-cell.win-cell .val { color: #67e8f9; }
+  .hud-cell.zero-flash .val { color: #f87171; }
+
+  /* Full-Screen Celebrations (Big / Mega / Ultra Win & Scatter Free Spins) */
+  .overlay {
+    position: fixed; inset: 0; z-index: 90;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(6,44,44,0.82), rgba(2,10,16,0.94));
+    backdrop-filter: blur(4px); padding: 20px; text-align: center;
+    cursor: pointer;
+  }
+  .overlay.show { display: flex; animation: fadeIn 220ms ease-out; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .sunburst {
+    position: absolute; width: 150vmax; height: 150vmax;
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(250,204,21,0.22) 0deg 10deg,
+      transparent 10deg 22deg,
+      rgba(34,211,238,0.16) 22deg 30deg,
+      transparent 30deg 45deg
+    );
+    animation: burstSpin 12s linear infinite; pointer-events: none;
+  }
+  .sunburst.mega {
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(251,146,60,0.28) 0deg 10deg,
+      transparent 10deg 20deg,
+      rgba(250,204,21,0.26) 20deg 30deg,
+      transparent 30deg 45deg
+    );
+    animation-duration: 8s;
+  }
+  .sunburst.ultra {
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(232,121,249,0.32) 0deg 9deg,
+      transparent 9deg 18deg,
+      rgba(34,211,238,0.32) 18deg 27deg,
+      rgba(250,204,21,0.28) 27deg 36deg
+    );
+    animation-duration: 5.5s;
+  }
+  @keyframes burstSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  .win-tier-title {
+    position: relative; z-index: 3;
+    font-family: 'Bungee', sans-serif;
+    font-size: clamp(34px, 11vw, 60px); line-height: 1.05;
+    letter-spacing: 0.04em;
+    background: linear-gradient(180deg, #ffffff 0%, #fef08a 38%, #f59e0b 75%, #b45309 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    -webkit-text-stroke: 2px #451a03;
+    filter: drop-shadow(0 6px 0 #1c1917) drop-shadow(0 0 32px rgba(250,204,21,0.9));
+    animation: tierBounce 520ms cubic-bezier(.16,1.55,.32,1) both;
+  }
+  .win-tier-title.ultra {
+    background: linear-gradient(180deg, #fff 0%, #67e8f9 35%, #f0abfc 70%, #facc15 100%);
+    -webkit-background-clip: text; background-clip: text;
+    filter: drop-shadow(0 6px 0 #2e1065) drop-shadow(0 0 40px rgba(34,211,238,0.95));
+  }
+  @keyframes tierBounce {
+    0% { transform: scale(0.25) rotate(-6deg); opacity: 0; }
+    65% { transform: scale(1.16) rotate(2deg); opacity: 1; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+  .win-amount-big {
+    position: relative; z-index: 3; margin-top: 10px;
+    font-family: 'Chakra Petch', sans-serif; font-weight: 700;
+    font-size: clamp(32px, 10vw, 56px); color: #fefce8;
+    text-shadow: 0 4px 0 #042f2e, 0 0 28px rgba(34,211,238,0.95);
+    font-variant-numeric: tabular-nums;
+  }
+  .win-skip-hint {
+    position: relative; z-index: 3; margin-top: 16px;
+    font-size: 12px; letter-spacing: 0.08em; color: #cffafe; opacity: 0.85;
+  }
+
+  /* Scatter Free Spins Cinematic */
+  .scatter-pyramid {
+    position: relative; z-index: 3; width: 150px; height: 150px;
+    filter: drop-shadow(0 0 36px rgba(34,211,238,0.95)) drop-shadow(0 0 24px rgba(250,204,21,0.85));
+    animation: pyrZoom 680ms cubic-bezier(.16,1.5,.34,1) both;
+  }
+  @keyframes pyrZoom {
+    0% { transform: scale(0.2) translateY(60px); opacity: 0; }
+    65% { transform: scale(1.15) translateY(-6px); opacity: 1; }
+    100% { transform: scale(1) translateY(0); opacity: 1; }
+  }
+  .fs-note {
+    position: relative; z-index: 3; margin-top: 10px;
+    font-family: 'Hind Siliguri', sans-serif; font-weight: 700;
+    font-size: 16px; color: #a5f3fc;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  }
+
+  /* Toast Notification */
+  .toast {
+    position: fixed; top: 52px; left: 50%; transform: translateX(-50%) translateY(-16px);
+    z-index: 95; opacity: 0; pointer-events: none;
+    background: linear-gradient(180deg, #0f766e, #042f2e);
+    border: 2px solid #facc15; border-radius: 12px;
+    padding: 8px 16px; text-align: center;
+    box-shadow: 0 10px 24px rgba(0,0,0,0.75);
+    transition: opacity 220ms ease, transform 220ms ease;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast b { display: block; font-size: 14px; color: #fef08a; }
+  .toast span { font-size: 12px; color: #cffafe; }
+
+  /* Modals (Buy Feature & Paytable Info) */
+  .modal-bg {
+    position: fixed; inset: 0; z-index: 96;
+    display: none; align-items: center; justify-content: center;
+    background: rgba(2,12,14,0.82); backdrop-filter: blur(5px); padding: 16px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal-card {
+    width: 100%; max-width: 370px; max-height: 84dvh; overflow-y: auto;
+    background: linear-gradient(180deg, #0f4441 0%, #052220 100%);
+    border: 2.5px solid #eab308; border-radius: 18px;
+    padding: 16px; color: #ecfeff;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.85);
+  }
+  .modal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid rgba(250,204,21,0.3); padding-bottom: 8px; margin-bottom: 12px;
+  }
+  .modal-head h3 {
+    font-family: 'Outfit', 'Hind Siliguri', sans-serif; font-size: 18px; color: #fef08a;
+  }
+  .modal-close {
+    width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid #facc15;
+    background: #042f2e; color: #fff; font-size: 16px; cursor: pointer;
+  }
+  .pay-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 8px; border-radius: 8px;
+    background: rgba(0,0,0,0.28); margin-bottom: 6px; font-size: 12px;
+  }
+  .pay-row b { color: #fef08a; }
+  .modal-actions {
+    display: flex; gap: 10px; margin-top: 14px;
+  }
+  .m-btn {
+    flex: 1; padding: 10px; border-radius: 10px; font-weight: 800; cursor: pointer;
+    border: 2px solid #fef08a; font-family: 'Hind Siliguri', 'Outfit', sans-serif; font-size: 14px;
+  }
+  .m-btn.cancel { background: #1e293b; color: #cbd5e1; border-color: #64748b; }
+  .m-btn.confirm {
+    background: linear-gradient(180deg, #fbbf24, #ea580c);
+    color: #fff; text-shadow: 0 1px 2px #7c2d12;
+  }
+</style>
+</head>
+<body>
+<canvas id="fxCanvas"></canvas>
+
+<div class="stage" id="stage">
+  <div class="cabinet">
+    <!-- Top Temple Bar -->
+    <header class="top-bar">
+      <div class="brand-pill"><span class="brand-dot"></span>PlayDock</div>
+      <div class="ways-plaque" id="waysPlaque">3600 WAYS</div>
+      <div class="top-actions">
+        <button class="mini-ico" id="soundBtn" aria-label="Sound">
+          <svg id="soundIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 010 7"/><path d="M19 5a9 9 0 010 14"/>
+          </svg>
+        </button>
+        <button class="mini-ico" id="infoBtn" aria-label="Paytable">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="7.6" r="0.8" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- 6-Reel Aztec Cascading Stone Grid -->
+    <main class="grid-frame">
+      <div class="reels-grid" id="reelsGrid" aria-live="polite"></div>
+    </main>
+
+    <!-- Bengali Win Banner -->
+    <div class="win-banner" id="winBanner">
+      <span class="w-lbl">উইন</span>
+      <span class="w-val" id="winBannerVal">0.00</span>
+    </div>
+
+    <!-- Twin Serpent Waterfall + Center Glowing Multiplier Orb -->
+    <section class="waterfall-stage" id="waterfallStage">
+      <div class="spout-row" aria-hidden="true">
+        <div class="serpent-spout left">
+          <svg class="serpent-head" viewBox="0 0 64 42">
+            <defs>
+              <linearGradient id="serpG" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#eab308"/><stop offset="55%" stop-color="#0d9488"/><stop offset="100%" stop-color="#042f2e"/>
+              </linearGradient>
+            </defs>
+            <path d="M6 12 L24 4 L48 8 L60 18 L56 29 L42 26 L36 36 L14 34 L4 24 Z" fill="url(#serpG)" stroke="#fef08a" stroke-width="2"/>
+            <rect x="24" y="12" width="12" height="7" rx="2" fill="#22d3ee" stroke="#fef08a" stroke-width="1"/>
+            <path d="M40 24 L58 26 L56 32 L38 30 Z" fill="#0f766e" stroke="#facc15" stroke-width="1.2"/>
+          </svg>
+          <div class="water-stream"></div>
+          <div class="water-mist"></div>
+        </div>
+
+        <div class="serpent-spout right">
+          <svg class="serpent-head" viewBox="0 0 64 42">
+            <path d="M6 12 L24 4 L48 8 L60 18 L56 29 L42 26 L36 36 L14 34 L4 24 Z" fill="url(#serpG)" stroke="#fef08a" stroke-width="2"/>
+            <rect x="24" y="12" width="12" height="7" rx="2" fill="#22d3ee" stroke="#fef08a" stroke-width="1"/>
+            <path d="M40 24 L58 26 L56 32 L38 30 Z" fill="#0f766e" stroke="#facc15" stroke-width="1.2"/>
+          </svg>
+          <div class="water-stream"></div>
+          <div class="water-mist"></div>
+        </div>
+      </div>
+
+      <!-- Hero Multiplier Orb -->
+      <div class="mult-orb-wrap" id="multOrbWrap">
+        <div class="orb-ripple" id="orbRipple1"></div>
+        <div class="orb-ripple gold" id="orbRipple2"></div>
+        <div class="mult-orb" id="multOrb">
+          <div class="mult-val" id="multVal">1X</div>
+          <div class="mult-sub" id="multSub">CASCADE</div>
+        </div>
+      </div>
+
+      <button class="buy-feature-btn" id="buyBtn">Buy Feature</button>
+    </section>
+
+    <!-- Bottom Controls -->
+    <nav class="control-deck" aria-label="Game controls">
+      <div class="ctrl-left">
+        <button class="orb-btn" id="turboBtn" aria-pressed="false" title="Turbo 2x">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+          <span class="btn-lbl">2X</span>
+        </button>
+        <button class="orb-btn" id="autoBtn" aria-pressed="false" title="Auto Loop">
+          <svg id="autoIco" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 0115.5-6.3L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 01-15.5 6.3L3 16"/><path d="M3 21v-5h5"/>
+          </svg>
+          <span class="btn-lbl" id="autoLbl">AUTO</span>
+        </button>
+      </div>
+
+      <button class="orb-btn bet-step" id="betMinus" aria-label="Decrease Bet">−</button>
+
+      <button class="spin-wheel" id="spinBtn" aria-label="Spin">
+        <svg viewBox="0 0 64 64">
+          <defs>
+            <linearGradient id="sunG" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#fef9c3"/><stop offset="100%" stop-color="#d97706"/>
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="26" fill="none" stroke="#7c2d12" stroke-width="4" stroke-dasharray="6 4"/>
+          <path d="M32 10 A22 22 0 0 1 52 24 L56 20 L54 32 L42 30 L46 27 A16 16 0 0 0 32 16 Z" fill="url(#sunG)" stroke="#7c2d12" stroke-width="1.5"/>
+          <path d="M32 54 A22 22 0 0 1 12 40 L8 44 L10 32 L22 34 L18 37 A16 16 0 0 0 32 48 Z" fill="url(#sunG)" stroke="#7c2d12" stroke-width="1.5"/>
+          <circle cx="32" cy="32" r="10" fill="#fef08a" stroke="#b45309" stroke-width="2.5"/>
+        </svg>
+      </button>
+
+      <button class="orb-btn bet-step" id="betPlus" aria-label="Increase Bet">+</button>
+
+      <div class="ctrl-right">
+        <button class="orb-btn" id="menuBtn" title="Menu & Rules">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+          <span class="btn-lbl">INFO</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Bottom Bengali Stats Strip -->
+    <footer class="hud-strip">
+      <div class="hud-cell" id="balCell">
+        <span class="lbl">ব্যালেন্স</span>
+        <span class="val" id="balVal">1,000.00</span>
+      </div>
+      <div class="hud-cell win-cell">
+        <span class="lbl">উইন</span>
+        <span class="val" id="hudWinVal">0.00</span>
+      </div>
+      <div class="hud-cell">
+        <span class="lbl">মোট বেট</span>
+        <span class="val" id="betVal">10.00</span>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<!-- Big / Mega / Ultra Win Celebration Overlay -->
+<div class="overlay" id="winOverlay">
+  <div class="sunburst" id="winBurst"></div>
+  <div class="win-tier-title" id="winTierTitle">BIG WIN</div>
+  <div class="win-amount-big" id="winAmountBig">0.00</div>
+  <div class="win-skip-hint">স্কিপ করতে ট্যাপ করুন</div>
+</div>
+
+<!-- Giant Scatter Free Spins Cinematic Overlay -->
+<div class="overlay" id="scatterOverlay">
+  <div class="sunburst ultra"></div>
+  <svg class="scatter-pyramid" viewBox="0 0 120 120">
+    <defs>
+      <linearGradient id="pyrG" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#fef08a"/><stop offset="52%" stop-color="#eab308"/><stop offset="100%" stop-color="#92400e"/>
+      </linearGradient>
+    </defs>
+    <polygon points="60,12 108,98 12,98" fill="url(#pyrG)" stroke="#fff7ed" stroke-width="3"/>
+    <rect x="28" y="76" width="64" height="10" rx="2" fill="#0f766e" stroke="#fef08a" stroke-width="1.5"/>
+    <rect x="38" y="56" width="44" height="10" rx="2" fill="#0f766e" stroke="#fef08a" stroke-width="1.5"/>
+    <polygon points="60,18 72,38 48,38" fill="#67e8f9" stroke="#fff" stroke-width="1.5"/>
+    <rect x="52" y="86" width="16" height="12" rx="2" fill="#042f2e" stroke="#22d3ee" stroke-width="1.5"/>
+  </svg>
+  <div class="win-tier-title ultra" id="scatterTitle">10 FREE SPINS</div>
+  <div class="fs-note" id="scatterNote">ফ্রি স্পিনে গুন (Multiplier) কখনো রিসেট হয় না!</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><b id="toastHead"></b><span id="toastSub"></span></div>
+
+<!-- Buy Feature Modal -->
+<div class="modal-bg" id="buyModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Buy Feature — Free Spins</h3>
+      <button class="modal-close" id="closeBuy">×</button>
+    </div>
+    <p style="font-size:13px;line-height:1.5;color:#cffafe;">
+      সরাসরি <b>10 Free Spins</b> শুরু করুন! ফ্রি স্পিনে ওয়াটারফল মাল্টিপ্লায়ার অর্ব <b>2X</b> থেকে শুরু হয় এবং প্রতি উইনে দ্রুত বৃদ্ধি পায় — কোনো স্পিনেই রিসেট হয় না।
+    </p>
+    <p id="buyCostText" style="margin-top:10px;font-size:16px;font-weight:800;color:#fef08a;text-align:center;"></p>
+    <div class="modal-actions">
+      <button class="m-btn cancel" id="cancelBuy">বাতিল</button>
+      <button class="m-btn confirm" id="confirmBuy">কনফার্ম</button>
+    </div>
+  </div>
+</div>
+
+<!-- Info / Paytable Modal -->
+<div class="modal-bg" id="infoModal">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h3>Temple Cascade — নিয়মাবলি</h3>
+      <button class="modal-close" id="closeInfo">×</button>
+    </div>
+    <p style="font-size:12px;line-height:1.55;color:#cffafe;margin-bottom:10px;">
+      • <b>গুন (Multiplier Orb) কিভাবে বাড়ে:</b> প্রতিটি জয়ের পর বিজয়ী ব্লক ভেঙে নতুন ব্লক ঝরনার মতো নামে। প্রতিবার ক্যাসকেড জয়ে অর্বের গুন বৃদ্ধি পায়: <b>1X → 2X → 3X → 5X → 7X → 9X → 12X → 15X → 20X+</b>।<br/>
+      • <b>ফ্রি স্পিন:</b> ৩টি বা বেশি পিরামিড <b>SCATTER</b> পেলে <b>10 Free Spins</b> (অতিরিক্ত প্রতি স্ক্যাটারে +2)। ফ্রি স্পিনে গুন কখনো 1X-এ ফিরে যায় না এবং প্রতি জয়ে দ্রুত বাড়ে!<br/>
+      • <b>গোল্ডেন ফ্রেম:</b> সোনালি ফ্রেমের পাথরের ব্লক জয়ে অংশ নিলে ভেঙে না গিয়ে <b>Sun Mask WILD</b>-এ ফ্লিপ হয়!
+    </p>
+    <div class="pay-row"><span>Snake Relic (সর্প)</span><b>3→0.6× · 6→6×</b></div>
+    <div class="pay-row"><span>Monkey Mask (বানর)</span><b>3→0.5× · 6→4.5×</b></div>
+    <div class="pay-row"><span>Spirit Fish (মৎস্য)</span><b>3→0.4× · 6→3.2×</b></div>
+    <div class="pay-row"><span>Golden Corn (ভুট্টা)</span><b>3→0.35× · 6→2.4×</b></div>
+    <div class="pay-row"><span>Carved A / K / Q / J / 10</span><b>3→0.15× · 6→1.4×</b></div>
+    <div class="pay-row"><span>Wild Sun Mask</span><b>সকল সাধারণ সিম্বল বদলায়</b></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* Preload real 3D symbol artwork immediately */
+  const ART = {
+    snake:  '/src/assets/images/az_sym_snake_1798598844130.jpg',
+    monkey: '/src/assets/images/az_sym_monkey_1798598841567.jpg',
+    fish:   '/src/assets/images/az_sym_fish_1798598844101.jpg',
+    corn:   '/src/assets/images/az_sym_corn_1798598842253.jpg'
+  };
+  Object.values(ART).forEach((src) => { const im = new Image(); im.src = src; });
+
+  /* Custom sculpted SVG icons for WILD & SCATTER (zero emojis) */
+  const WILD_SVG = `
+    <svg class="sym-svg" viewBox="0 0 100 100">
+      <defs>
+        <radialGradient id="wSun" cx="50%" cy="45%" r="55%">
+          <stop offset="0%" stop-color="#fef9c3"/><stop offset="55%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#92400e"/>
+        </radialGradient>
+      </defs>
+      <circle cx="50" cy="48" r="38" fill="url(#wSun)" stroke="#fef08a" stroke-width="3"/>
+      <polygon points="50,4 58,20 42,20" fill="#fde047"/>
+      <polygon points="50,92 58,76 42,76" fill="#fde047"/>
+      <polygon points="4,48 20,56 20,40" fill="#fde047"/>
+      <polygon points="96,48 80,56 80,40" fill="#fde047"/>
+      <rect x="28" y="34" width="16" height="10" rx="3" fill="#06b6d4" stroke="#fff" stroke-width="1.5"/>
+      <rect x="56" y="34" width="16" height="10" rx="3" fill="#06b6d4" stroke="#fff" stroke-width="1.5"/>
+      <path d="M32 58 Q50 70 68 58" fill="none" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+      <rect x="14" y="66" width="72" height="22" rx="6" fill="#7c2d12" stroke="#fef08a" stroke-width="2"/>
+      <text x="50" y="82" text-anchor="middle" fill="#fef08a" font-family="Bungee, sans-serif" font-size="16" letter-spacing="1">WILD</text>
+    </svg>`;
+
+  const SCATTER_SVG = `
+    <svg class="sym-svg" viewBox="0 0 100 100">
+      <defs>
+        <linearGradient id="scPyr" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#fef08a"/><stop offset="55%" stop-color="#eab308"/><stop offset="100%" stop-color="#92400e"/>
+        </linearGradient>
+      </defs>
+      <polygon points="50,8 92,76 8,76" fill="url(#scPyr)" stroke="#fff" stroke-width="2.5"/>
+      <rect x="20" y="58" width="60" height="8" rx="1.5" fill="#0d9488" stroke="#fef08a" stroke-width="1"/>
+      <rect x="30" y="42" width="40" height="8" rx="1.5" fill="#0d9488" stroke="#fef08a" stroke-width="1"/>
+      <polygon points="50,15 59,31 41,31" fill="#67e8f9" stroke="#fff" stroke-width="1.2"/>
+      <rect x="6" y="68" width="88" height="22" rx="6" fill="#042f2e" stroke="#22d3ee" stroke-width="2"/>
+      <text x="50" y="83" text-anchor="middle" fill="#67e8f9" font-family="Bungee, sans-serif" font-size="12.5" letter-spacing="0.4">SCATTER</text>
+    </svg>`;
+
+  /* Game Configuration */
+  const BAL_KEY = 'pd_tc_bal_v1';
+  const START_BAL = 1000;
+  const BETS = [5, 10, 20, 50, 100, 200, 500];
+  const COLS = 6;
+  const ROWS = 5;
+
+  const SYMS = {
+    snake:   { pay: { 3: 0.60, 4: 1.40, 5: 3.00, 6: 6.00 }, w: 8 },
+    monkey:  { pay: { 3: 0.50, 4: 1.15, 5: 2.30, 6: 4.50 }, w: 10 },
+    fish:    { pay: { 3: 0.40, 4: 0.90, 5: 1.75, 6: 3.20 }, w: 12 },
+    corn:    { pay: { 3: 0.35, 4: 0.75, 5: 1.40, 6: 2.40 }, w: 14 },
+    A:       { pay: { 3: 0.25, 4: 0.55, 5: 1.05, 6: 1.80 }, w: 17 },
+    K:       { pay: { 3: 0.22, 4: 0.48, 5: 0.92, 6: 1.55 }, w: 18 },
+    Q:       { pay: { 3: 0.18, 4: 0.40, 5: 0.78, 6: 1.35 }, w: 19 },
+    J:       { pay: { 3: 0.16, 4: 0.35, 5: 0.68, 6: 1.15 }, w: 20 },
+    '10':    { pay: { 3: 0.15, 4: 0.30, 5: 0.58, 6: 1.00 }, w: 21 },
+    wild:    { pay: {}, w: 0 },
+    scatter: { pay: {}, w: 0 }
+  };
+  const NORMAL_POOL = [];
+  Object.entries(SYMS).forEach(([k, v]) => { for (let i = 0; i < v.w; i++) NORMAL_POOL.push(k); });
+
+  /* Escalating Waterfall Orb Multiplier Ladder */
+  const BASE_MULT_STEPS = [1, 2, 3, 5, 7, 9, 12, 15, 20, 25, 30, 35, 40, 50, 60, 75, 99];
+  const FS_MULT_STEPS   = [2, 4, 6, 9, 12, 16, 20, 25, 32, 40, 50, 65, 80, 99];
+
+  /* State */
+  let balance = loadBalance();
+  let betIdx = 1; // 10.00 default
+  let spinning = false;
+  let turbo = false;
+  let autoLoop = false;
+  let soundOn = true;
+  let freeSpins = 0;
+  let inFreeRound = false;
+  let multIdx = 0;
+  let currentMult = 1;
+  let spinTotalWin = 0;
+  let tileSeq = 1;
+  let grid = []; // 6 arrays of tiles whose spans sum to 5
+  let skipOverlay = null;
+
+  /* DOM Refs */
+  const stage = document.getElementById('stage');
+  const reelsGrid = document.getElementById('reelsGrid');
+  const waysPlaque = document.getElementById('waysPlaque');
+  const winBanner = document.getElementById('winBanner');
+  const winBannerVal = document.getElementById('winBannerVal');
+  const waterfallStage = document.getElementById('waterfallStage');
+  const multOrbWrap = document.getElementById('multOrbWrap');
+  const multOrb = document.getElementById('multOrb');
+  const multVal = document.getElementById('multVal');
+  const multSub = document.getElementById('multSub');
+  const orbRipple1 = document.getElementById('orbRipple1');
+  const orbRipple2 = document.getElementById('orbRipple2');
+  const balCell = document.getElementById('balCell');
+  const balVal = document.getElementById('balVal');
+  const hudWinVal = document.getElementById('hudWinVal');
+  const betVal = document.getElementById('betVal');
+  const spinBtn = document.getElementById('spinBtn');
+  const buyBtn = document.getElementById('buyBtn');
+  const turboBtn = document.getElementById('turboBtn');
+  const autoBtn = document.getElementById('autoBtn');
+  const autoLbl = document.getElementById('autoLbl');
+  const betMinus = document.getElementById('betMinus');
+  const betPlus = document.getElementById('betPlus');
+  const soundBtn = document.getElementById('soundBtn');
+  const soundIco = document.getElementById('soundIco');
+  const winOverlay = document.getElementById('winOverlay');
+  const winBurst = document.getElementById('winBurst');
+  const winTierTitle = document.getElementById('winTierTitle');
+  const winAmountBig = document.getElementById('winAmountBig');
+  const scatterOverlay = document.getElementById('scatterOverlay');
+  const scatterTitle = document.getElementById('scatterTitle');
+  const toastEl = document.getElementById('toast');
+  const toastHead = document.getElementById('toastHead');
+  const toastSub = document.getElementById('toastSub');
+
+  /* Balance Persistence — strictly starts at 1,000, ends at 0 (no refill) */
+  function loadBalance() {
+    try {
+      const raw = localStorage.getItem(BAL_KEY);
+      if (raw === null) return START_BAL;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : START_BAL;
+    } catch { return START_BAL; }
+  }
+  function saveBal() {
+    balance = Math.max(0, Math.round(balance * 100) / 100);
+    try { localStorage.setItem(BAL_KEY, String(balance)); } catch {}
+    balVal.textContent = fmt(balance);
+    balCell.classList.toggle('zero-flash', balance < 0.01);
+  }
+  const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const delay = (ms) => new Promise((r) => setTimeout(r, turbo ? Math.max(24, ms * 0.5) : ms));
+
+  /* ==================== PROCEDURAL WEB AUDIO ENGINE ==================== */
+  let audioCtx = null;
+  function ac() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+
+  function noiseBurst(duration, freq, q, gainPeak) {
+    if (!soundOn) return;
+    const ctx = ac(); if (!ctx) return;
+    const len = Math.floor(ctx.sampleRate * duration);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    const flt = ctx.createBiquadFilter();
+    flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(freq, ctx.currentTime);
+    flt.frequency.exponentialRampToValueAtTime(Math.max(120, freq * 0.35), ctx.currentTime + duration);
+    flt.Q.value = q;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(gainPeak, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    src.connect(flt).connect(g).connect(ctx.destination);
+    src.start();
+  }
+
+  function tone(freq, dur, type = 'sine', vol = 0.14, freqEnd = null, when = 0) {
+    if (!soundOn) return;
+    const ctx = ac(); if (!ctx) return;
+    const t0 = ctx.currentTime + when;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (freqEnd) osc.frequency.exponentialRampToValueAtTime(freqEnd, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.linearRampToValueAtTime(vol, t0 + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(g).connect(ctx.destination);
+    osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+
+  function sfxStoneDrop(colIdx) {
+    const base = 110 + colIdx * 16;
+    tone(base, 0.09, 'triangle', 0.11, 52);
+    noiseBurst(0.06, 360 + colIdx * 55, 1.4, 0.06);
+  }
+
+  function sfxWinHit(step) {
+    const notes = [523.25, 659.25, 783.99, 987.77];
+    const boost = 1 + Math.min(step, 8) * 0.06;
+    notes.forEach((n, i) => tone(n * boost, 0.22, 'triangle', 0.11, null, i * 0.032));
+  }
+
+  function sfxGoldFlip() {
+    tone(880, 0.18, 'sine', 0.14, 1560);
+    tone(1320, 0.28, 'triangle', 0.1, 1760, 0.05);
+  }
+
+  /* Signature Waterfall Orb Multiplier Step-Up Sound */
+  function sfxMultOrbUp(step) {
+    // 1) Waterfall splash surge
+    noiseBurst(0.28, 1800 + Math.min(step, 10) * 180, 0.9, 0.14);
+    // 2) Deep stone temple sub punch
+    tone(135, 0.24, 'sine', 0.22, 48);
+    // 3) Escalating crystal orb chime (higher pitch every multiplier step!)
+    const semi = Math.min(step * 2, 20);
+    const root = 440 * Math.pow(2, semi / 12);
+    tone(root, 0.34, 'triangle', 0.16, root * 1.04, 0.03);
+    tone(root * 1.5, 0.36, 'sine', 0.13, root * 1.52, 0.07);
+    tone(root * 2, 0.42, 'sine', 0.09, null, 0.11);
+  }
+
+  /* Multiplier Launches upward from Waterfall Orb */
+  function sfxMultLaunch() {
+    tone(260, 0.24, 'triangle', 0.14, 780);
+    noiseBurst(0.18, 1400, 1.3, 0.08);
+    tone(520, 0.22, 'sine', 0.09, 1040, 0.04);
+  }
+
+  /* Multiplier SLAMS straight onto Win Amount (e.g. 10.00 × 4X -> 40.00) */
+  function sfxMultImpact(mult) {
+    // Heavy stone/gold slam punch
+    tone(185, 0.28, 'sine', 0.28, 42);
+    tone(110, 0.22, 'triangle', 0.2, 38);
+    // Explosive shatter/spark crackle
+    noiseBurst(0.24, 2400, 0.8, 0.18);
+    // Heroic gold reward chord scaling with multiplier size
+    const scaleBoost = 1 + Math.min(mult, 20) * 0.025;
+    const notes = mult >= 9 ? [523.25, 659.25, 783.99, 1046.5, 1318.5] : [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((f, i) => tone(f * scaleBoost, 0.44, 'triangle', 0.13, null, 0.02 + i * 0.045));
+  }
+
+  /* Rapid metallic coin tick during 10.00 -> 40.00 count-up */
+  function sfxCountTick(progress) {
+    const f = 780 + progress * 540;
+    tone(f, 0.045, 'square', 0.04, f * 1.08);
+  }
+
+  function sfxScatterGong() {
+    tone(110, 0.95, 'sawtooth', 0.15, 82);
+    tone(220, 0.85, 'triangle', 0.16, 165, 0.04);
+    [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.55, 'sine', 0.11, null, 0.1 + i * 0.09));
+    noiseBurst(0.45, 950, 0.7, 0.12);
+  }
+
+  function sfxBigFanfare(tier) {
+    const chord = tier === 'ULTRA' ? [523,659,784,1046,1318,1568] : tier === 'MEGA' ? [440,554,659,880,1108] : [392,494,587,784];
+    chord.forEach((f, i) => tone(f, 0.65, 'triangle', 0.14, null, i * 0.08));
+    noiseBurst(0.4, 2200, 1.1, 0.08);
+  }
+
+  /* ==================== PARTICLE & COIN FOUNTAIN CANVAS ==================== */
+  const fxCanvas = document.getElementById('fxCanvas');
+  const fxc = fxCanvas.getContext('2d');
+  let particles = [];
+  let fxRunning = false;
+
+  function resizeFx() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    fxCanvas.width = Math.floor(innerWidth * dpr);
+    fxCanvas.height = Math.floor(innerHeight * dpr);
+    fxc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  addEventListener('resize', resizeFx); resizeFx();
+
+  function spawnSplash(x, y, count, colors) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 2.2 + Math.random() * 6.5;
+      particles.push({
+        kind: 'spark',
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 2.2,
+        r: 2.5 + Math.random() * 4.5,
+        life: 0.6 + Math.random() * 0.45,
+        age: 0,
+        color: colors[i % colors.length]
+      });
+    }
+    startFxLoop();
+  }
+
+  function spawnCoins(count) {
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        kind: 'coin',
+        x: innerWidth * (0.15 + Math.random() * 0.7),
+        y: innerHeight + 20,
+        vx: (Math.random() - 0.5) * 6,
+        vy: -(11 + Math.random() * 9),
+        r: 9 + Math.random() * 6,
+        spin: Math.random() * Math.PI,
+        vspin: 0.14 + Math.random() * 0.18,
+        life: 2.6 + Math.random() * 1.2,
+        age: 0
+      });
+    }
+    startFxLoop();
+  }
+
+  function startFxLoop() {
+    if (fxRunning) return;
+    fxRunning = true;
+    let last = performance.now();
+    const tick = (now) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      fxc.clearRect(0, 0, innerWidth, innerHeight);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.age += dt;
+        if (p.age >= p.life) { particles.splice(i, 1); continue; }
+        const a = 1 - p.age / p.life;
+        if (p.kind === 'spark') {
+          p.vy += 12 * dt;
+          p.x += p.vx;
+          p.y += p.vy;
+          fxc.globalAlpha = a;
+          fxc.fillStyle = p.color;
+          fxc.beginPath();
+          fxc.arc(p.x, p.y, p.r * a, 0, Math.PI * 2);
+          fxc.fill();
+        } else {
+          p.vy += 20 * dt;
+          p.x += p.vx;
+          p.y += p.vy;
+          p.spin += p.vspin;
+          const sx = Math.max(0.18, Math.abs(Math.cos(p.spin)));
+          fxc.save();
+          fxc.translate(p.x, p.y);
+          fxc.scale(sx, 1);
+          fxc.globalAlpha = Math.min(1, a * 1.3);
+          fxc.fillStyle = '#facc15';
+          fxc.strokeStyle = '#92400e';
+          fxc.lineWidth = 2;
+          fxc.beginPath();
+          fxc.arc(0, 0, p.r, 0, Math.PI * 2);
+          fxc.fill(); fxc.stroke();
+          fxc.fillStyle = '#fef9c3';
+          fxc.beginPath();
+          fxc.arc(-p.r * 0.25, -p.r * 0.25, p.r * 0.28, 0, Math.PI * 2);
+          fxc.fill();
+          fxc.restore();
+        }
+      }
+      fxc.globalAlpha = 1;
+      if (particles.length) requestAnimationFrame(tick);
+      else fxRunning = false;
+    };
+    requestAnimationFrame(tick);
+  }
+
+  /* ==================== ENERGY COMET + MULTIPLIER ORB ANIMATION ==================== */
+  function fireCometToOrb(fromX, fromY) {
+    const orbRect = multOrbWrap.getBoundingClientRect();
+    const toX = orbRect.left + orbRect.width / 2;
+    const toY = orbRect.top + orbRect.height / 2;
+    const comet = document.createElement('div');
+    comet.className = 'energy-comet';
+    comet.style.left = `${fromX}px`;
+    comet.style.top = `${fromY}px`;
+    document.body.appendChild(comet);
+
+    const dur = turbo ? 140 : 280;
+    const anim = comet.animate([
+      { left: `${fromX}px`, top: `${fromY}px`, transform: 'translate(-50%,-50%) scale(1.1)', opacity: 1 },
+      { left: `${(fromX + toX) * 0.5 + (Math.random() - 0.5) * 32}px`, top: `${(fromY + toY) * 0.5}px`, transform: 'translate(-50%,-50%) scale(1.55)', opacity: 1 },
+      { left: `${toX}px`, top: `${toY}px`, transform: 'translate(-50%,-50%) scale(0.8)', opacity: 0.9 }
+    ], { duration: dur, easing: 'cubic-bezier(.22,.85,.32,1)' });
+
+    return anim.finished.finally(() => comet.remove());
+  }
+
+  /* Realistic Multiplier-Drop Impact Showdown:
+     Shows base win (e.g. 10.00), launches active multiplier badge (e.g. 4X) out of
+     the Waterfall Orb, arcs above 10.00, SLAMS straight onto it with shockwaves & sparks,
+     and rapidly rolls 10.00 -> 40.00 before sweeping into the Win banner! */
+  async function playWinMultiplyShowdown(rawWin, mult, prevTotal, newTotal, centerX, centerY) {
+    const stepWin = Math.round(rawWin * mult * 100) / 100;
+    const gridRect = reelsGrid.getBoundingClientRect();
+    const cx = Math.max(gridRect.left + 84, Math.min(gridRect.right - 84, centerX || (gridRect.left + gridRect.width / 2)));
+    const cy = Math.max(gridRect.top + 68, Math.min(gridRect.bottom - 52, centerY || (gridRect.top + gridRect.height * 0.52)));
+
+    // 1) Spawn floating win popup showing BASE win (e.g. 10.00)
+    const popup = document.createElement('div');
+    popup.className = 'win-popup-stage';
+    popup.style.left = `${cx}px`;
+    popup.style.top = `${cy}px`;
+    popup.innerHTML = `
+      <span class="win-popup-tag" id="wpTag">জয়</span>
+      <span class="win-popup-amt" id="wpAmt">${fmt(rawWin)}</span>
+      ${mult > 1 ? `<span class="win-popup-eq" id="wpEq">${fmt(rawWin)} × ${mult}X</span>` : ''}
+    `;
+    document.body.appendChild(popup);
+    const amtEl = popup.querySelector('#wpAmt');
+    const tagEl = popup.querySelector('#wpTag');
+
+    await popup.animate([
+      { transform: 'translate(-50%,-50%) scale(0.35)', opacity: 0 },
+      { transform: 'translate(-50%,-50%) scale(1.16)', opacity: 1, offset: 0.65 },
+      { transform: 'translate(-50%,-50%) scale(1)', opacity: 1 }
+    ], { duration: turbo ? 140 : 270, easing: 'cubic-bezier(.16,1.45,.32,1)', fill: 'forwards' }).finished;
+
+    // Show base win immediately inside Win banner while waiting for slam
+    winBannerVal.textContent = fmt(prevTotal + rawWin);
+    hudWinVal.textContent = fmt(prevTotal + rawWin);
+
+    if (mult > 1) {
+      await delay(200);
+
+      // 2) Launch the glowing Multiplier badge (e.g. 4X) out of the Waterfall Orb!
+      const orbRect = multOrbWrap.getBoundingClientRect();
+      const ox = orbRect.left + orbRect.width / 2;
+      const oy = orbRect.top + orbRect.height / 2;
+      const apexY = Math.max(46, cy - 82);
+
+      const badge = document.createElement('div');
+      badge.className = 'flying-mult-badge' + ((inFreeRound || freeSpins > 0) ? ' fs-badge' : '');
+      badge.textContent = `${mult}X`;
+      badge.style.left = `${ox}px`;
+      badge.style.top = `${oy}px`;
+      document.body.appendChild(badge);
+
+      // Brief energy launch pulse on orb
+      multOrb.classList.add('launching');
+      sfxMultLaunch();
+      spawnSplash(ox, oy, 14, ['#67e8f9', '#fef08a', '#ffffff']);
+      tagEl.textContent = 'গুন আসছে...';
+
+      // Arc 1: Launch upward from orb to heroic hover point right above the 10.00 win
+      await badge.animate([
+        { left: `${ox}px`, top: `${oy}px`, transform: 'translate(-50%,-50%) scale(0.75) rotate(-14deg)', opacity: 0.9 },
+        { left: `${(ox + cx) * 0.5 + (cx > ox ? 26 : -26)}px`, top: `${Math.min(oy, apexY) - 18}px`, transform: 'translate(-50%,-50%) scale(1.28) rotate(8deg)', opacity: 1, offset: 0.55 },
+        { left: `${cx}px`, top: `${apexY}px`, transform: 'translate(-50%,-50%) scale(1.48) rotate(-4deg)', opacity: 1 }
+      ], { duration: turbo ? 210 : 410, easing: 'cubic-bezier(.22,.9,.32,1)', fill: 'forwards' }).finished;
+
+      multOrb.classList.remove('launching');
+      await delay(130); // suspense hang-time right above 10.00!
+
+      // Arc 2: Heavy accelerating SLAM straight down onto the 10.00 popup!
+      await badge.animate([
+        { left: `${cx}px`, top: `${apexY}px`, transform: 'translate(-50%,-50%) scale(1.48) rotate(-4deg)', opacity: 1 },
+        { left: `${cx}px`, top: `${cy - 6}px`, transform: 'translate(-50%,-50%) scale(0.95) rotate(0deg)', opacity: 1 }
+      ], { duration: turbo ? 85 : 165, easing: 'cubic-bezier(.55,0,.95,.45)', fill: 'forwards' }).finished;
+
+      badge.remove();
+
+      // 3) COLLISION IMPACT! Flash + Dual Shockwaves + Sparks + Shake + Layered Slam SFX
+      sfxMultImpact(mult);
+      popup.classList.add('hit');
+      tagEl.textContent = `${mult}X গুন হয়েছে!`;
+      stage.classList.remove('shake-sm', 'shake-lg');
+      void stage.offsetWidth;
+      stage.classList.add(mult >= 9 ? 'shake-lg' : 'shake-sm');
+
+      // Bright central flash
+      const flash = document.createElement('div');
+      flash.className = 'impact-flash';
+      flash.style.left = `${cx}px`;
+      flash.style.top = `${cy}px`;
+      document.body.appendChild(flash);
+      flash.animate([
+        { transform: 'translate(-50%,-50%) scale(0.3)', opacity: 1 },
+        { transform: 'translate(-50%,-50%) scale(2.1)', opacity: 0 }
+      ], { duration: turbo ? 180 : 340, easing: 'ease-out' }).finished.finally(() => flash.remove());
+
+      // Expanding dual shockwave rings
+      [false, true].forEach((isCyan, idx) => {
+        const ring = document.createElement('div');
+        ring.className = 'impact-ring' + (isCyan ? ' cyan' : '');
+        ring.style.left = `${cx}px`;
+        ring.style.top = `${cy}px`;
+        document.body.appendChild(ring);
+        ring.animate([
+          { transform: 'translate(-50%,-50%) scale(0.45)', opacity: 1 },
+          { transform: `translate(-50%,-50%) scale(${isCyan ? 3.8 : 2.9})`, opacity: 0 }
+        ], { duration: turbo ? 220 : 440, delay: idx * (turbo ? 30 : 55), easing: 'cubic-bezier(.12,.85,.25,1)' }).finished.finally(() => ring.remove());
+      });
+
+      // Gold & Cyan spark explosion right on collision
+      spawnSplash(cx, cy, mult >= 9 ? 44 : 30, ['#fef08a', '#facc15', '#67e8f9', '#ffffff', '#fb923c']);
+
+      // Elastic squash-burst on popup
+      popup.animate([
+        { transform: 'translate(-50%,-50%) scale(0.84, 0.72)' },
+        { transform: 'translate(-50%,-50%) scale(1.26, 1.22)', offset: 0.35 },
+        { transform: 'translate(-50%,-50%) scale(1.06, 1.06)', offset: 0.7 },
+        { transform: 'translate(-50%,-50%) scale(1.08)', opacity: 1 }
+      ], { duration: turbo ? 180 : 350, easing: 'cubic-bezier(.16,1.4,.3,1)', fill: 'forwards' });
+
+      // Rapid rolling count-up from 10.00 -> 40.00 with metallic ticks!
+      const rollDur = turbo ? 260 : 520;
+      let lastTick = 0;
+      await new Promise((resolve) => {
+        const t0 = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / rollDur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const curStep = rawWin + (stepWin - rawWin) * eased;
+          amtEl.textContent = fmt(curStep);
+          winBannerVal.textContent = fmt(prevTotal + curStep);
+          hudWinVal.textContent = fmt(prevTotal + curStep);
+          if (now - lastTick > (turbo ? 42 : 58)) {
+            sfxCountTick(p);
+            lastTick = now;
+          }
+          if (p < 1) requestAnimationFrame(step);
+          else {
+            amtEl.textContent = fmt(stepWin);
+            resolve();
+          }
+        };
+        requestAnimationFrame(step);
+      });
+
+      await delay(300);
+    } else {
+      await delay(260);
+    }
+
+    // 4) Swoop final win straight down into the carved 'উইন' Banner
+    const bRect = winBanner.getBoundingClientRect();
+    const bx = bRect.left + bRect.width / 2;
+    const by = bRect.top + bRect.height / 2;
+    await popup.animate([
+      { left: `${cx}px`, top: `${cy}px`, transform: 'translate(-50%,-50%) scale(1.06)', opacity: 1 },
+      { left: `${bx}px`, top: `${by}px`, transform: 'translate(-50%,-50%) scale(0.32)', opacity: 0.15 }
+    ], { duration: turbo ? 140 : 270, easing: 'cubic-bezier(.45,0,.85,.4)' }).finished;
+    popup.remove();
+
+    winBannerVal.textContent = fmt(newTotal);
+    hudWinVal.textContent = fmt(newTotal);
+    winBanner.classList.remove('win-glow');
+    void winBanner.offsetWidth;
+    winBanner.classList.add('win-glow');
+  }
+
+  function renderMultOrb(animateStep = false, stepNum = 0) {
+    const fsActive = inFreeRound || freeSpins > 0;
+    const ladder = fsActive ? FS_MULT_STEPS : BASE_MULT_STEPS;
+    multIdx = Math.max(0, Math.min(ladder.length - 1, multIdx));
+    const maxCap = window.PD_CFG ? window.PD_CFG.maxMultiplier() : 99;
+    currentMult = Math.min(maxCap, ladder[multIdx]);
+
+    multOrb.classList.toggle('high', currentMult >= 9 && !fsActive);
+    multOrb.classList.toggle('fs', fsActive);
+    multSub.textContent = fsActive ? `FS: ${freeSpins}` : 'CASCADE';
+    multVal.textContent = `${currentMult}X`;
+
+    if (animateStep) {
+      sfxMultOrbUp(stepNum);
+      multOrb.classList.remove('slam');
+      multVal.classList.remove('roll-in');
+      orbRipple1.classList.remove('pop');
+      orbRipple2.classList.remove('pop');
+      waterfallStage.classList.remove('surge');
+      void multOrb.offsetWidth;
+      multOrb.classList.add('slam');
+      multVal.classList.add('roll-in');
+      orbRipple1.classList.add('pop');
+      setTimeout(() => { orbRipple2.classList.add('pop'); }, turbo ? 35 : 70);
+      waterfallStage.classList.add('surge');
+      setTimeout(() => waterfallStage.classList.remove('surge'), turbo ? 240 : 480);
+
+      const r = multOrbWrap.getBoundingClientRect();
+      spawnSplash(r.left + r.width / 2, r.top + r.height / 2, 22, ['#67e8f9', '#fef08a', '#ffffff', '#38bdf8']);
+    }
+  }
+
+  /* ==================== GRID GENERATION & TALL BLOCK ENGINE ==================== */
+  function pickNormalSym() {
+    return NORMAL_POOL[Math.floor(Math.random() * NORMAL_POOL.length)];
+  }
+
+  function makeTile(col, span, forceScatter = false) {
+    let sym;
+    if (forceScatter) {
+      sym = 'scatter';
+    } else if (Math.random() < (window.PD_CFG ? window.PD_CFG.scatterChance(freeSpins > 0 ? 0.022 : 0.032) : (freeSpins > 0 ? 0.022 : 0.032)) && span === 1) {
+      sym = 'scatter';
+    } else {
+      sym = pickNormalSym();
+    }
+    const isGold = sym !== 'scatter' && sym !== 'wild' && col >= 1 && col <= 4 && Math.random() < (span >= 2 ? 0.38 : 0.16);
+    return {
+      id: tileSeq++,
+      sym,
+      span,
+      gold: isGold,
+      isWild: false,
+      matched: false,
+      isNew: true
+    };
+  }
+
+  function buildColumn(col, totalRows = ROWS, allowScatter = true) {
+    const out = [];
+    let left = totalRows;
+    while (left > 0) {
+      let span = 1;
+      if (left >= 3 && Math.random() < 0.14) span = 3;
+      else if (left >= 2 && Math.random() < 0.34) span = 2;
+      const t = makeTile(col, span, false);
+      if (!allowScatter && t.sym === 'scatter') t.sym = pickNormalSym();
+      out.push(t);
+      left -= span;
+    }
+    return out;
+  }
+
+  function countWays() {
+    let total = 1;
+    for (let c = 0; c < COLS; c++) total *= grid[c].length;
+    return Math.min(3600, Math.max(total, 144));
+  }
+
+  function createTileEl(t, colIdx) {
+    const el = document.createElement('div');
+    el.className = `tile span-${t.span} s-${t.sym}`;
+    el.dataset.id = String(t.id);
+    el.style.flex = `${t.span} 0 0%`;
+    if (t.gold) el.classList.add('gold-frame');
+    if (t.matched) el.classList.add('winning');
+
+    const dropDur = (turbo ? 140 : 285) + colIdx * (turbo ? 16 : 32);
+    el.style.setProperty('--drop-dur', `${dropDur}ms`);
+    el.style.setProperty('--out-dur', `${turbo ? 90 : 175}ms`);
+    el.style.setProperty('--shat-dur', `${turbo ? 130 : 255}ms`);
+    el.style.setProperty('--flip-dur', `${turbo ? 210 : 410}ms`);
+
+    if (t.isNew) el.classList.add('drop-in');
+
+    if (t.sym === 'wild') {
+      el.innerHTML = WILD_SVG;
+    } else if (t.sym === 'scatter') {
+      el.innerHTML = SCATTER_SVG;
+      if (t.isNew) el.classList.add('scatter-land');
+    } else if (ART[t.sym]) {
+      el.innerHTML = `<img class="tile-img" src="${ART[t.sym]}" alt="${t.sym}" draggable="false" />`;
+    } else {
+      const cls = t.sym === '10' ? 'g-10' : `g-${t.sym}`;
+      el.innerHTML = `<span class="stone-glyph ${cls}">${t.sym}</span>`;
+    }
+    if (t.gold) el.innerHTML += `<span class="gold-sheen"></span>`;
+    return el;
+  }
+
+  function renderGrid(onlyNewAnimate = true) {
+    reelsGrid.innerHTML = '';
+    for (let c = 0; c < COLS; c++) {
+      const colEl = document.createElement('div');
+      colEl.className = 'reel-col';
+      colEl.dataset.col = String(c);
+      for (const t of grid[c]) {
+        const el = createTileEl(t, c);
+        if (!onlyNewAnimate) el.classList.remove('drop-in');
+        colEl.appendChild(el);
+        t.isNew = false;
+      }
+      reelsGrid.appendChild(colEl);
+    }
+    waysPlaque.textContent = freeSpins > 0 ? `FS: ${freeSpins} · 3600` : '3600 WAYS';
+    waysPlaque.classList.toggle('fs-active', freeSpins > 0);
+  }
+
+  /* Left-to-Right Ways Evaluation */
+  function evaluateWays(bet) {
+    const firstSyms = new Set(grid[0].filter((t) => t.sym !== 'scatter' && t.sym !== 'wild').map((t) => t.sym));
+    let rawWin = 0;
+    const matchedIds = new Set();
+
+    firstSyms.forEach((sym) => {
+      let reelHits = [];
+      let streak = 0;
+      for (let c = 0; c < COLS; c++) {
+        const hits = grid[c].filter((t) => t.sym === sym || t.sym === 'wild');
+        if (hits.length === 0) break;
+        reelHits.push(hits);
+        streak++;
+      }
+      if (streak >= 3 && SYMS[sym].pay[streak]) {
+        let ways = 1;
+        reelHits.forEach((arr) => { ways *= arr.length; arr.forEach((t) => matchedIds.add(t.id)); });
+        const linePay = bet * SYMS[sym].pay[streak] * Math.min(ways, 24);
+        rawWin += linePay;
+      }
+    });
+
+    const scale = window.PD_CFG ? window.PD_CFG.payoutScale() : 1;
+    const hitScale = window.PD_CFG ? window.PD_CFG.hitRateScale() : 1;
+    if (rawWin > 0 && hitScale < 0.95 && Math.random() > Math.max(0.18, hitScale)) {
+      return { rawWin: 0, matchedIds: new Set() };
+    }
+    return { rawWin: Math.round(rawWin * scale * 100) / 100, matchedIds };
+  }
+
+  function countScatters() {
+    let n = 0;
+    for (let c = 0; c < COLS; c++) for (const t of grid[c]) if (t.sym === 'scatter') n++;
+    return n;
+  }
+
+  /* ==================== TOAST & CINEMATIC OVERLAYS ==================== */
+  let toastTimer = null;
+  function showToast(h, s) {
+    toastHead.textContent = h; toastSub.textContent = s;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+  }
+
+  function animateValue(el, to, dur) {
+    return new Promise((resolve) => {
+      const start = performance.now();
+      const step = (now) => {
+        const p = Math.min(1, (now - start) / dur);
+        const eased = 1 - Math.pow(1 - p, 3);
+        el.textContent = fmt(to * eased);
+        if (p < 1 && !el.dataset.cancelled) requestAnimationFrame(step);
+        else { el.textContent = fmt(to); resolve(); }
+      };
+      requestAnimationFrame(step);
+    });
+  }
+
+  function showWinOverlay(tier, amount) {
+    return new Promise((resolve) => {
+      sfxBigFanfare(tier);
+      winTierTitle.textContent = `${tier} WIN`;
+      winTierTitle.className = 'win-tier-title' + (tier === 'ULTRA' ? ' ultra' : '');
+      winBurst.className = 'sunburst' + (tier === 'MEGA' ? ' mega' : tier === 'ULTRA' ? ' ultra' : '');
+      winAmountBig.textContent = '0.00';
+      delete winAmountBig.dataset.cancelled;
+      winOverlay.classList.add('show');
+      stage.classList.remove('shake-lg'); void stage.offsetWidth; stage.classList.add('shake-lg');
+
+      const coins = tier === 'ULTRA' ? 68 : tier === 'MEGA' ? 46 : 28;
+      spawnCoins(coins);
+
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        winAmountBig.dataset.cancelled = '1';
+        winOverlay.classList.remove('show');
+        skipOverlay = null;
+        resolve();
+      };
+      skipOverlay = finish;
+      winOverlay.onclick = finish;
+      animateValue(winAmountBig, amount, turbo ? 1100 : 2100).then(() => {
+        setTimeout(finish, turbo ? 650 : 1200);
+      });
+    });
+  }
+
+  function showScatterCinematic(awarded) {
+    return new Promise((resolve) => {
+      sfxScatterGong();
+      scatterTitle.textContent = `${awarded} FREE SPINS`;
+      scatterOverlay.classList.add('show');
+      spawnCoins(42);
+      stage.classList.remove('shake-lg'); void stage.offsetWidth; stage.classList.add('shake-lg');
+
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        scatterOverlay.classList.remove('show');
+        skipOverlay = null;
+        resolve();
+      };
+      skipOverlay = finish;
+      scatterOverlay.onclick = finish;
+      setTimeout(finish, turbo ? 1250 : 2350);
+    });
+  }
+
+  /* ==================== MAIN SPIN & CASCADE LOOP ==================== */
+  async function spin(isFree = false) {
+    if (spinning) return;
+    ac();
+    const bet = BETS[betIdx];
+
+    inFreeRound = isFree;
+    if (!isFree) {
+      if (balance < bet) {
+        autoLoop = false; updateAutoUI();
+        showToast('ব্যালেন্স শেষ', 'আর স্পিন করার মতো ব্যালেন্স নেই');
+        return;
+      }
+      balance -= bet;
+      saveBal();
+    } else {
+      freeSpins = Math.max(0, freeSpins - 1);
+    }
+
+    spinning = true;
+    spinBtn.classList.add('spinning');
+    spinBtn.disabled = true;
+    buyBtn.disabled = true;
+    spinTotalWin = 0;
+    winBannerVal.textContent = '0.00';
+    hudWinVal.textContent = '0.00';
+
+    if (!inFreeRound && freeSpins === 0) {
+      multIdx = 0;
+    }
+    renderMultOrb(false);
+    stage.classList.toggle('fs-mode', inFreeRound || freeSpins > 0);
+
+    // 1) Slide old stone blocks down realistically
+    const oldTiles = reelsGrid.querySelectorAll('.tile');
+    oldTiles.forEach((el, i) => {
+      setTimeout(() => el.classList.add('spin-out'), (i % COLS) * (turbo ? 10 : 20));
+    });
+    await delay(180);
+
+    // 2) Generate new 6-column tall-block layout
+    grid = [];
+    for (let c = 0; c < COLS; c++) grid.push(buildColumn(c, ROWS, true));
+    renderGrid(true);
+    for (let c = 0; c < COLS; c++) setTimeout(() => sfxStoneDrop(c), c * (turbo ? 18 : 36));
+    await delay(310);
+
+    // 3) Cascade Loop
+    let cascadeStep = 0;
+    while (true) {
+      const { rawWin, matchedIds } = evaluateWays(bet);
+      if (rawWin <= 0 || matchedIds.size === 0) break;
+
+      cascadeStep++;
+      const prevTotal = spinTotalWin;
+      const stepWin = Math.round(rawWin * currentMult * 100) / 100;
+      spinTotalWin = Math.round((spinTotalWin + stepWin) * 100) / 100;
+
+      // Highlight matched tiles & compute center for showdown + energy comet
+      let cxSum = 0, cySum = 0, cnt = 0;
+      matchedIds.forEach((id) => {
+        const el = reelsGrid.querySelector(`.tile[data-id="${id}"]`);
+        if (el) {
+          el.classList.add('winning');
+          const r = el.getBoundingClientRect();
+          cxSum += r.left + r.width / 2;
+          cySum += r.top + r.height / 2;
+          cnt++;
+        }
+      });
+      const hitCX = cnt > 0 ? cxSum / cnt : 0;
+      const hitCY = cnt > 0 ? cySum / cnt : 0;
+      sfxWinHit(cascadeStep);
+      await delay(240);
+
+      // Play realistic Multiplier-Drop-onto-Win Showdown (e.g. 10.00 × 4X -> 40.00)
+      await playWinMultiplyShowdown(rawWin, currentMult, prevTotal, spinTotalWin, hitCX, hitCY);
+
+      // Fire glowing energy comet straight into the Waterfall Multiplier Orb to charge NEXT multiplier!
+      if (cnt > 0) {
+        await fireCometToOrb(hitCX, hitCY);
+      }
+
+      // Advance Multiplier Orb with dramatic slam + ripple + water surge sound
+      multIdx++;
+      renderMultOrb(true, cascadeStep);
+
+      // Transform Gold-Framed winning tiles into Sun Mask WILD (3D flip) & shatter others
+      let flippedCount = 0;
+      for (let c = 0; c < COLS; c++) {
+        for (const t of grid[c]) {
+          if (matchedIds.has(t.id)) {
+            const el = reelsGrid.querySelector(`.tile[data-id="${t.id}"]`);
+            if (t.gold && t.sym !== 'wild') {
+              t.sym = 'wild';
+              t.gold = false;
+              t.isWild = true;
+              flippedCount++;
+              if (el) {
+                el.className = `tile span-${t.span} s-wild flip-wild`;
+                el.innerHTML = WILD_SVG;
+              }
+            } else if (el) {
+              el.classList.remove('winning');
+              el.classList.add('shatter');
+            }
+          }
+        }
+      }
+      if (flippedCount > 0) sfxGoldFlip();
+      stage.classList.remove('shake-sm'); void stage.offsetWidth; stage.classList.add('shake-sm');
+
+      await delay(270);
+
+      // Drop surviving tiles down & fill missing row spans from top
+      for (let c = 0; c < COLS; c++) {
+        const survivors = grid[c].filter((t) => !matchedIds.has(t.id) || t.isWild);
+        survivors.forEach((t) => { t.isWild = false; t.isNew = false; });
+        const used = survivors.reduce((acc, t) => acc + t.span, 0);
+        const missing = ROWS - used;
+        const fresh = [];
+        let left = missing;
+        while (left > 0) {
+          let span = 1;
+          if (left >= 2 && Math.random() < 0.28) span = 2;
+          fresh.push(makeTile(c, span, false));
+          left -= span;
+        }
+        grid[c] = [...fresh, ...survivors];
+      }
+
+      renderGrid(true);
+      sfxStoneDrop(2);
+      await delay(290);
+    }
+
+    // Credit spin total win
+    if (spinTotalWin > 0) {
+      balance += spinTotalWin;
+      saveBal();
+      const multRatio = spinTotalWin / bet;
+      if (multRatio >= 60) await showWinOverlay('ULTRA', spinTotalWin);
+      else if (multRatio >= 25) await showWinOverlay('MEGA', spinTotalWin);
+      else if (multRatio >= 10) await showWinOverlay('BIG', spinTotalWin);
+    }
+
+    // Check 3+ Scatters to trigger giant Free Spins cinematic
+    const scatters = countScatters();
+    if (scatters >= 3) {
+      const award = 10 + (scatters - 3) * 2;
+      const wasInBase = freeSpins === 0 && !inFreeRound;
+      freeSpins += award;
+      if (wasInBase) multIdx = 0;
+      renderMultOrb(true, 4);
+      await showScatterCinematic(award);
+    }
+
+    inFreeRound = false;
+    spinning = false;
+    spinBtn.classList.remove('spinning');
+    spinBtn.disabled = false;
+    buyBtn.disabled = freeSpins > 0;
+    stage.classList.toggle('fs-mode', freeSpins > 0);
+    waysPlaque.textContent = freeSpins > 0 ? `FS: ${freeSpins} · 3600` : '3600 WAYS';
+    waysPlaque.classList.toggle('fs-active', freeSpins > 0);
+
+    // Continue Free Spins automatically, else infinite AUTO loop
+    if (freeSpins > 0) {
+      await delay(320);
+      spin(true);
+    } else if (autoLoop) {
+      if (balance >= BETS[betIdx]) {
+        await delay(280);
+        if (autoLoop) spin(false);
+      } else {
+        autoLoop = false;
+        updateAutoUI();
+        showToast('ব্যালেন্স শেষ', 'অটো স্পিন বন্ধ হয়েছে');
+      }
+    }
+  }
+
+  /* ==================== UI EVENTS ==================== */
+  function updateAutoUI() {
+    autoBtn.classList.toggle('stop-active', autoLoop);
+    autoBtn.setAttribute('aria-pressed', String(autoLoop));
+    autoLbl.textContent = autoLoop ? 'STOP' : 'AUTO';
+  }
+
+  spinBtn.onclick = () => { if (!spinning) spin(false); };
+  turboBtn.onclick = () => {
+    turbo = !turbo;
+    turboBtn.classList.toggle('active', turbo);
+    turboBtn.setAttribute('aria-pressed', String(turbo));
+  };
+  autoBtn.onclick = () => {
+    autoLoop = !autoLoop;
+    updateAutoUI();
+    if (autoLoop && !spinning) spin(false);
+  };
+  betMinus.onclick = () => {
+    if (spinning) return;
+    betIdx = Math.max(0, betIdx - 1);
+    betVal.textContent = fmt(BETS[betIdx]);
+  };
+  betPlus.onclick = () => {
+    if (spinning) return;
+    betIdx = Math.min(BETS.length - 1, betIdx + 1);
+    betVal.textContent = fmt(BETS[betIdx]);
+  };
+  soundBtn.onclick = () => {
+    soundOn = !soundOn;
+    soundIco.style.opacity = soundOn ? '1' : '0.35';
+  };
+
+  /* Buy Feature */
+  const buyModal = document.getElementById('buyModal');
+  const buyCostText = document.getElementById('buyCostText');
+  buyBtn.onclick = () => {
+    if (spinning || freeSpins > 0) return;
+    buyCostText.textContent = `খরচ: ৳${fmt(BETS[betIdx] * 75)} (75× বেট)`;
+    buyModal.classList.add('show');
+  };
+  document.getElementById('closeBuy').onclick = () => buyModal.classList.remove('show');
+  document.getElementById('cancelBuy').onclick = () => buyModal.classList.remove('show');
+  document.getElementById('confirmBuy').onclick = async () => {
+    const cost = BETS[betIdx] * 75;
+    buyModal.classList.remove('show');
+    if (balance < cost) {
+      showToast('পর্যাপ্ত ব্যালেন্স নেই', `প্রয়োজন ৳${fmt(cost)}`);
+      return;
+    }
+    balance -= cost;
+    saveBal();
+    freeSpins += 10;
+    multIdx = 0;
+    renderMultOrb(true, 3);
+    await showScatterCinematic(10);
+    spin(true);
+  };
+
+  /* Info / Paytable Modal */
+  const infoModal = document.getElementById('infoModal');
+  document.getElementById('infoBtn').onclick = () => infoModal.classList.add('show');
+  document.getElementById('menuBtn').onclick = () => infoModal.classList.add('show');
+  document.getElementById('closeInfo').onclick = () => infoModal.classList.remove('show');
+
+  addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && !infoModal.classList.contains('show') && !buyModal.classList.contains('show')) {
+      e.preventDefault();
+      if (skipOverlay) skipOverlay();
+      else if (!spinning) spin(false);
+    }
+  });
+
+  /* Initial Boot */
+  saveBal();
+  betVal.textContent = fmt(BETS[betIdx]);
+  renderMultOrb(false);
+  grid = [];
+  for (let c = 0; c < COLS; c++) grid.push(buildColumn(c, ROWS, false));
+  renderGrid(false);
+})();
+</script>
+</body>
+</html>

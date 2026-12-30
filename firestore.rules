@@ -1,0 +1,181 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Identity & Validation Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidKeyHash(hash) {
+      return hash is string && hash.size() == 64 && hash.matches('^[a-f0-9]{64}$');
+    }
+
+    // Bootstrapped Admin email verified at the identity provider + trusted /admins registry
+    function isBootstrapAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'gameghor45@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin() ||
+        (isVerifiedUser() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    // Bounded string array validators (Pillar 5)
+    function isValidDomainList(arr) {
+      return arr is list && arr.size() <= 10 &&
+        (arr.size() == 0 || (arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 120));
+    }
+
+    function isValidGameList(arr) {
+      return arr is list && arr.size() >= 1 && arr.size() <= 20 &&
+        arr[0] is string && arr[0].size() >= 1 && arr[0].size() <= 64;
+    }
+
+    // Validation Blueprint: AdminUser
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'role', 'createdAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 5 && data.email.size() <= 160 &&
+        data.role == 'admin' &&
+        data.createdAt == request.time;
+    }
+
+    // Validation Blueprint: GameSetting (called on both create and update)
+    function isValidGameSetting(data, pathGameId) {
+      return data.keys().hasAll([
+          'gameId', 'enabled', 'mode', 'winRatePercent', 'rtpTargetPercent',
+          'bigWinRatePercent', 'scatterRatePercent', 'maxMultiplier', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'gameId', 'enabled', 'mode', 'winRatePercent', 'rtpTargetPercent',
+          'bigWinRatePercent', 'scatterRatePercent', 'maxMultiplier', 'updatedBy', 'updatedAt'
+        ]) &&
+        data.gameId is string && data.gameId == pathGameId &&
+        data.gameId.size() >= 1 && data.gameId.size() <= 64 &&
+        data.gameId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.enabled is bool &&
+        data.mode in ['tight', 'balanced', 'generous', 'custom'] &&
+        data.winRatePercent is number && data.winRatePercent >= 5 && data.winRatePercent <= 95 &&
+        data.rtpTargetPercent is number && data.rtpTargetPercent >= 50 && data.rtpTargetPercent <= 110 &&
+        data.bigWinRatePercent is number && data.bigWinRatePercent >= 0 && data.bigWinRatePercent <= 50 &&
+        data.scatterRatePercent is number && data.scatterRatePercent >= 0 && data.scatterRatePercent <= 25 &&
+        data.maxMultiplier is number && data.maxMultiplier >= 2 && data.maxMultiplier <= 100 &&
+        data.updatedBy is string && data.updatedBy == request.auth.uid &&
+        data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: ApiKeyRecord (private admin registry)
+    function isValidApiKeyRecord(data, pathKeyHash) {
+      return data.keys().hasAll([
+          'keyHash', 'keyPrefix', 'label', 'allowedDomains',
+          'allowedGames', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'keyHash', 'keyPrefix', 'label', 'allowedDomains',
+          'allowedGames', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidKeyHash(data.keyHash) && data.keyHash == pathKeyHash &&
+        data.keyPrefix is string && data.keyPrefix.size() >= 6 && data.keyPrefix.size() <= 32 &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+        isValidDomainList(data.allowedDomains) &&
+        isValidGameList(data.allowedGames) &&
+        data.active is bool &&
+        isValidId(data.createdBy) &&
+        data.updatedAt == request.time;
+    }
+
+    // Validation Blueprint: PublicKeyCheck (non-secret hash lookup for iframe embeds)
+    function isValidPublicKeyCheck(data) {
+      return data.keys().hasAll(['active', 'label', 'allowedDomains', 'allowedGames', 'updatedAt']) &&
+        data.keys().hasOnly(['active', 'label', 'allowedDomains', 'allowedGames', 'updatedAt']) &&
+        data.active is bool &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 80 &&
+        isValidDomainList(data.allowedDomains) &&
+        isValidGameList(data.allowedGames) &&
+        data.updatedAt == request.time;
+    }
+
+    // /admins/{adminUid} — PII isolated strictly to owner/admin
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isVerifiedUser() && request.auth.uid == adminUid));
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) &&
+        isValidAdminUser(incoming()) &&
+        isBootstrapAdmin() &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email;
+      allow update, delete: if false;
+    }
+
+    // /gameSettings/{gameId} — public single-doc read (non-PII odds config), admin-only write
+    match /gameSettings/{gameId} {
+      allow get: if isValidId(gameId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(gameId) && isValidGameSetting(incoming(), gameId);
+      allow update: if isAdmin() && isValidId(gameId) && isValidGameSetting(incoming(), gameId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'enabled', 'mode', 'winRatePercent', 'rtpTargetPercent',
+          'bigWinRatePercent', 'scatterRatePercent', 'maxMultiplier', 'updatedBy', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(gameId);
+    }
+
+    // /apiKeys/{keyHash} — strictly private to admins (stores SHA-256 hash only)
+    match /apiKeys/{keyHash} {
+      allow get: if isAdmin() && isValidKeyHash(keyHash);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidKeyHash(keyHash) &&
+        isValidApiKeyRecord(incoming(), keyHash) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        existsAfter(/databases/$(database)/documents/publicKeyChecks/$(keyHash));
+      allow update: if isAdmin() && isValidKeyHash(keyHash) &&
+        isValidApiKeyRecord(incoming(), keyHash) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().keyHash == existing().keyHash &&
+        incoming().keyPrefix == existing().keyPrefix &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'label', 'allowedDomains', 'allowedGames', 'active', 'updatedAt'
+        ]) &&
+        existsAfter(/databases/$(database)/documents/publicKeyChecks/$(keyHash));
+      allow delete: if isAdmin() && isValidKeyHash(keyHash);
+    }
+
+    // /publicKeyChecks/{keyHash} — single-doc exact-hash lookup ONLY (no listing/enumeration)
+    match /publicKeyChecks/{keyHash} {
+      allow get: if isValidKeyHash(keyHash);
+      allow list: if false;
+      allow create: if isAdmin() && isValidKeyHash(keyHash) && isValidPublicKeyCheck(incoming()) &&
+        existsAfter(/databases/$(database)/documents/apiKeys/$(keyHash));
+      allow update: if isAdmin() && isValidKeyHash(keyHash) && isValidPublicKeyCheck(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'active', 'label', 'allowedDomains', 'allowedGames', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidKeyHash(keyHash);
+    }
+  }
+}

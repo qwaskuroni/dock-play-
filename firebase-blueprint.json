@@ -1,0 +1,217 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized PlayDock administrator record used for RBAC checks.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified administrator email address."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Privileged role string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was recorded."
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "GameSetting": {
+      "title": "GameSetting",
+      "description": "Per-game win control configuration applied live to PlayDock slot games.",
+      "type": "object",
+      "properties": {
+        "gameId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Game slug such as super-ace, outlaw-bounty, or temple-cascade."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the game is playable or in maintenance mode."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["tight", "balanced", "generous", "custom"],
+          "description": "Preset mode label."
+        },
+        "winRatePercent": {
+          "type": "number",
+          "description": "Target hit rate percentage between 5 and 95."
+        },
+        "rtpTargetPercent": {
+          "type": "number",
+          "description": "Payout scale multiplier percentage between 50 and 110."
+        },
+        "bigWinRatePercent": {
+          "type": "number",
+          "description": "High-value symbol/big win boost percentage between 0 and 50."
+        },
+        "scatterRatePercent": {
+          "type": "number",
+          "description": "Scatter / Free Spins frequency percentage between 0 and 25."
+        },
+        "maxMultiplier": {
+          "type": "number",
+          "description": "Maximum multiplier cap between 2 and 100."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who last updated this setting."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": [
+        "gameId",
+        "enabled",
+        "mode",
+        "winRatePercent",
+        "rtpTargetPercent",
+        "bigWinRatePercent",
+        "scatterRatePercent",
+        "maxMultiplier",
+        "updatedBy",
+        "updatedAt"
+      ]
+    },
+    "ApiKeyRecord": {
+      "title": "ApiKeyRecord",
+      "description": "Admin-managed operator API key metadata (stores SHA-256 hash only, never raw secret).",
+      "type": "object",
+      "properties": {
+        "keyHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[a-f0-9]{64}$",
+          "description": "SHA-256 hex digest of the operator API key."
+        },
+        "keyPrefix": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "description": "Masked display preview of the API key."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "External casino or operator name."
+        },
+        "allowedDomains": {
+          "type": "array",
+          "description": "Bounded list of allowed embed domains (max 10)."
+        },
+        "allowedGames": {
+          "type": "array",
+          "description": "Bounded list of permitted game slugs (max 20)."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the key is active or revoked."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Admin UID that issued this key."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when issued."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": [
+        "keyHash",
+        "keyPrefix",
+        "label",
+        "allowedDomains",
+        "allowedGames",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PublicKeyCheck": {
+      "title": "PublicKeyCheck",
+      "description": "Non-secret verification entry keyed by the SHA-256 digest of an operator API key for iframe embeds.",
+      "type": "object",
+      "properties": {
+        "active": {
+          "type": "boolean",
+          "description": "Whether the operator key is currently active."
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Operator display name."
+        },
+        "allowedDomains": {
+          "type": "array",
+          "description": "Bounded list of permitted parent domains (max 10)."
+        },
+        "allowedGames": {
+          "type": "array",
+          "description": "Bounded list of allowed game IDs (max 20)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last sync."
+        }
+      },
+      "required": ["active", "label", "allowedDomains", "allowedGames", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Trusted administrator directory."
+    },
+    "/gameSettings/{gameId}": {
+      "schema": { "$ref": "#/entities/GameSetting" },
+      "description": "Live per-game win rate, RTP scale, scatter boost, and multiplier cap configuration."
+    },
+    "/apiKeys/{keyHash}": {
+      "schema": { "$ref": "#/entities/ApiKeyRecord" },
+      "description": "Private admin-only API key registry."
+    },
+    "/publicKeyChecks/{keyHash}": {
+      "schema": { "$ref": "#/entities/PublicKeyCheck" },
+      "description": "Single-document hash lookup used by embedded casino iframes to verify key status without exposing key listings."
+    }
+  }
+}

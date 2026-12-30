@@ -1,0 +1,22 @@
+# PlayDock — GitHub → Netlify Deploy Guide (বাংলা গাইড)
+
+## ১. GitHub-এ পুশ করুন
+- AI Studio চ্যাটে দেওয়া **GitHub** বাটনে ক্লিক করে আপনার GitHub রিপোজিটরিতে প্রজেক্টটি পুশ/সিঙ্ক করুন।
+
+## ২. Netlify-এ Deploy করুন
+1. [app.netlify.com](https://app.netlify.com) এ লগইন করুন।
+2. **Add new site → Import an existing project → GitHub** সিলেক্ট করে আপনার রিপোজিটরি বেছে নিন।
+3. `netlify.toml` ফাইলটি স্বয়ংক্রিয়ভাবে সব সেটিংস নিয়ে নেবে:
+   - **Build command:** `npm run build`
+   - **Publish directory:** `dist`
+4. **Deploy site** বাটনে ক্লিক করুন। কয়েক সেকেন্ডের মধ্যে আপনার পাবলিক URL (যেমন `https://playdock-games.netlify.app`) চালু হবে!
+
+## ৩. Admin Google Login চালু রাখতে (অত্যন্ত জরুরি!)
+আপনার Netlify ডোমেইনটি Firebase-এ যোগ না করলে লাইভ সাইটে Google Admin Login (`gameghor45@gmail.com`) কাজ করবে না:
+1. [Firebase Console](https://console.firebase.google.com/project/gen-lang-client-0471985658/authentication/settings) খুলুন।
+2. **Authentication → Settings → Authorized domains → Add domain**-এ গিয়ে আপনার Netlify ডোমেইনটি (যেমন `playdock-games.netlify.app`) যোগ করুন।
+
+## ৪. অন্য ক্যাসিনো সাইটে গেম এম্বেড করুন
+1. আপনার নতুন Netlify সাইটের **`/?admin=1`** লিংকে গিয়ে Google দিয়ে লগইন করুন।
+2. **API Keys** ট্যাবে গিয়ে **Published Public App URL** ঘরে আপনার Netlify URL (`https://playdock-games.netlify.app`) বসান।
+3. নতুন **API Key** তৈরি করে জেনারেট হওয়া `<iframe>` কোডটি অন্য যেকোনো ক্যাসিনো সাইটে বসিয়ে দিন — এখন কোনো Google **403** এরর আসবে না!
