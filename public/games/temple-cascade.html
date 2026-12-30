@@ -1232,8 +1232,10 @@
   const toastHead = document.getElementById('toastHead');
   const toastSub = document.getElementById('toastSub');
 
-  /* Balance Persistence — strictly starts at 1,000, ends at 0 (no refill) */
+  const isRealWallet = () => Boolean(window.PD_WALLET && window.PD_WALLET.isReal());
+  /* Balance Persistence — strictly starts at 1,000 in demo mode; in real mode uses verified server balance only. */
   function loadBalance() {
+    if (isRealWallet()) return 0;
     try {
       const raw = localStorage.getItem(BAL_KEY);
       if (raw === null) return START_BAL;
@@ -1243,9 +1245,15 @@
   }
   function saveBal() {
     balance = Math.max(0, Math.round(balance * 100) / 100);
-    try { localStorage.setItem(BAL_KEY, String(balance)); } catch {}
-    balVal.textContent = fmt(balance);
+    if (!isRealWallet()) {
+      try { localStorage.setItem(BAL_KEY, String(balance)); } catch {}
+    }
+    const sym = window.PD_WALLET && isRealWallet() ? window.PD_WALLET.symbol() : '';
+    balVal.textContent = sym + fmt(balance);
     balCell.classList.toggle('zero-flash', balance < 0.01);
+  }
+  if (window.PD_WALLET) {
+    window.PD_WALLET.onBalance((b) => { balance = b; saveBal(); });
   }
   const fmt = (n) => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const delay = (ms) => new Promise((r) => setTimeout(r, turbo ? Math.max(24, ms * 0.5) : ms));
@@ -1903,14 +1911,26 @@
     const bet = BETS[betIdx];
 
     inFreeRound = isFree;
+    let betCharged = false;
     if (!isFree) {
-      if (balance < bet) {
-        autoLoop = false; updateAutoUI();
-        showToast('ব্যালেন্স শেষ', 'আর স্পিন করার মতো ব্যালেন্স নেই');
-        return;
+      if (isRealWallet()) {
+        const betRes = await window.PD_WALLET.bet(bet, window.PD_WALLET.makeTrxId('tc_bet'));
+        if (!betRes.ok) {
+          autoLoop = false; updateAutoUI();
+          showToast('Insufficient balance', betRes.error || 'পর্যাপ্ত ব্যালেন্স নেই');
+          return;
+        }
+        betCharged = true;
+        if (typeof betRes.balance === 'number') { balance = betRes.balance; saveBal(); }
+      } else {
+        if (balance < bet) {
+          autoLoop = false; updateAutoUI();
+          showToast('Insufficient balance', 'আর স্পিন করার মতো ব্যালেন্স নেই');
+          return;
+        }
+        balance -= bet;
+        saveBal();
       }
-      balance -= bet;
-      saveBal();
     } else {
       freeSpins = Math.max(0, freeSpins - 1);
     }
@@ -1922,6 +1942,8 @@
     spinTotalWin = 0;
     winBannerVal.textContent = '0.00';
     hudWinVal.textContent = '0.00';
+
+    try {
 
     if (!inFreeRound && freeSpins === 0) {
       multIdx = 0;
@@ -2032,25 +2054,39 @@
       await delay(290);
     }
 
-    // Credit spin total win
-    if (spinTotalWin > 0) {
-      balance += spinTotalWin;
-      saveBal();
-      const multRatio = spinTotalWin / bet;
-      if (multRatio >= 60) await showWinOverlay('ULTRA', spinTotalWin);
-      else if (multRatio >= 25) await showWinOverlay('MEGA', spinTotalWin);
-      else if (multRatio >= 10) await showWinOverlay('BIG', spinTotalWin);
-    }
+      // Credit spin total win
+      if (spinTotalWin > 0) {
+        if (isRealWallet()) {
+          const winRes = await window.PD_WALLET.win(spinTotalWin, window.PD_WALLET.makeTrxId('tc_win'));
+          if (winRes.ok && typeof winRes.balance === 'number') {
+            balance = winRes.balance;
+            saveBal();
+          }
+        } else {
+          balance += spinTotalWin;
+          saveBal();
+        }
+        const multRatio = spinTotalWin / bet;
+        if (multRatio >= 60) await showWinOverlay('ULTRA', spinTotalWin);
+        else if (multRatio >= 25) await showWinOverlay('MEGA', spinTotalWin);
+        else if (multRatio >= 10) await showWinOverlay('BIG', spinTotalWin);
+      }
 
-    // Check 3+ Scatters to trigger giant Free Spins cinematic
-    const scatters = countScatters();
-    if (scatters >= 3) {
-      const award = 10 + (scatters - 3) * 2;
-      const wasInBase = freeSpins === 0 && !inFreeRound;
-      freeSpins += award;
-      if (wasInBase) multIdx = 0;
-      renderMultOrb(true, 4);
-      await showScatterCinematic(award);
+      // Check 3+ Scatters to trigger giant Free Spins cinematic
+      const scatters = countScatters();
+      if (scatters >= 3) {
+        const award = 10 + (scatters - 3) * 2;
+        const wasInBase = freeSpins === 0 && !inFreeRound;
+        freeSpins += award;
+        if (wasInBase) multIdx = 0;
+        renderMultOrb(true, 4);
+        await showScatterCinematic(award);
+      }
+    } catch {
+      if (betCharged && isRealWallet()) {
+        await window.PD_WALLET.refund(bet, window.PD_WALLET.makeTrxId('tc_ref'));
+        showToast('Round refunded', 'বেট নিরাপদে ফেরত দেওয়া হয়েছে');
+      }
     }
 
     inFreeRound = false;
@@ -2124,12 +2160,21 @@
   document.getElementById('confirmBuy').onclick = async () => {
     const cost = BETS[betIdx] * 75;
     buyModal.classList.remove('show');
-    if (balance < cost) {
-      showToast('পর্যাপ্ত ব্যালেন্স নেই', `প্রয়োজন ৳${fmt(cost)}`);
-      return;
+    if (isRealWallet()) {
+      const res = await window.PD_WALLET.bet(cost, window.PD_WALLET.makeTrxId('tc_buy'));
+      if (!res.ok) {
+        showToast('Insufficient balance', res.error || `প্রয়োজন ${fmt(cost)}`);
+        return;
+      }
+      if (typeof res.balance === 'number') { balance = res.balance; saveBal(); }
+    } else {
+      if (balance < cost) {
+        showToast('Insufficient balance', `প্রয়োজন ৳${fmt(cost)}`);
+        return;
+      }
+      balance -= cost;
+      saveBal();
     }
-    balance -= cost;
-    saveBal();
     freeSpins += 10;
     multIdx = 0;
     renderMultOrb(true, 3);

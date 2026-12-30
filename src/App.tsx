@@ -69,9 +69,20 @@ export default function App() {
     try {
       const qs = new URLSearchParams(window.location.search);
       if (qs.get('embed') === '1') {
+        const rawMode = (qs.get('mode') ?? 'demo').toLowerCase();
+        const rawDemo = qs.get('demo') ?? '';
+        const mode: 'real' | 'demo' = rawDemo === '1' || rawMode !== 'real' ? 'demo' : 'real';
+        const parsedBal = Number(qs.get('balance'));
         return {
+          mode,
+          demo: rawDemo,
           gameId: qs.get('game') ?? '',
           apiKey: qs.get('key') ?? '',
+          playerId: qs.get('playerId') || qs.get('player') || '',
+          initialBalance: Number.isFinite(parsedBal) && parsedBal >= 0 ? parsedBal : null,
+          currency: (qs.get('currency') || 'BDT').toUpperCase(),
+          sessionToken: qs.get('sessionToken') ?? '',
+          callbackUrl: qs.get('callbackUrl') ?? '',
         };
       }
     } catch {
@@ -166,7 +177,18 @@ export default function App() {
   const showHero = featuredGames.length > 0 && activeTab !== 'Favorites' && !searchQuery.trim();
 
   if (embedParams) {
-    return <EmbedGameView gameId={embedParams.gameId} apiKey={embedParams.apiKey} />;
+    return (
+      <EmbedGameView
+        mode={embedParams.mode}
+        gameId={embedParams.gameId}
+        apiKey={embedParams.apiKey}
+        playerId={embedParams.playerId}
+        initialBalance={embedParams.initialBalance}
+        currency={embedParams.currency}
+        sessionToken={embedParams.sessionToken}
+        callbackUrl={embedParams.callbackUrl}
+      />
+    );
   }
 
   return (

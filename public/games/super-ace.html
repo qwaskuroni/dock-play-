@@ -644,12 +644,15 @@
   ];
   const TOTAL_W = WEIGHTS.reduce((s, [, w]) => s + w, 0);
 
-  // Starting balance is strictly 1000 — ends when it reaches 0 (no refill button).
+  // Starting balance is strictly 1000 in demo mode; in real mode uses verified server balance only.
   const BAL_KEY = 'pd_sa_bal_v2';
-  const storedRaw = localStorage.getItem(BAL_KEY);
-  let balance = storedRaw !== null ? Number(storedRaw) : 1000;
-  if (!Number.isFinite(balance) || balance < 0) balance = 1000;
-  if (storedRaw === null) localStorage.setItem(BAL_KEY, '1000');
+  const isRealWallet = () => Boolean(window.PD_WALLET && window.PD_WALLET.isReal());
+  const storedRaw = isRealWallet() ? null : localStorage.getItem(BAL_KEY);
+  let balance = isRealWallet() ? 0 : (storedRaw !== null ? Number(storedRaw) : 1000);
+  if (!isRealWallet()) {
+    if (!Number.isFinite(balance) || balance < 0) balance = 1000;
+    if (storedRaw === null) localStorage.setItem(BAL_KEY, '1000');
+  }
 
   let betIdx = 2; // ৳20 default
   let spinning = false, turbo = false, soundOn = true;
@@ -679,7 +682,8 @@
   const miniTitle = document.getElementById('miniTitle');
   const miniSub = document.getElementById('miniSub');
 
-  const fmt = (n) => '৳' + Math.floor(n).toLocaleString('en-US');
+  const currSym = () => (window.PD_WALLET ? window.PD_WALLET.symbol() : '৳');
+  const fmt = (n) => currSym() + Math.floor(n).toLocaleString('en-US');
 
   // Synthesized Web Audio FX
   let audioCtx;
@@ -782,7 +786,12 @@
 
   function saveBal() {
     balEl.textContent = fmt(balance);
-    try { localStorage.setItem(BAL_KEY, String(Math.floor(balance))); } catch {}
+    if (!isRealWallet()) {
+      try { localStorage.setItem(BAL_KEY, String(Math.floor(balance))); } catch {}
+    }
+  }
+  if (window.PD_WALLET) {
+    window.PD_WALLET.onBalance((b) => { balance = b; saveBal(); });
   }
 
   const sfxMultStep = (idx) => {
@@ -980,115 +989,144 @@
     const bet = BETS[betIdx];
     const isFree = freeSpins > 0;
 
-    if (!isFree && balance < bet) {
+    if (!isFree && !isRealWallet() && balance < bet) {
       autoLoop = false;
       updateAutoUI();
-      showMiniToast('BALANCE EMPTY', balance <= 0 ? 'Balance is ৳0' : 'Lower your BET');
+      showMiniToast('INSUFFICIENT BALANCE', balance <= 0 ? `Balance is ${fmt(0)}` : 'Lower your BET');
       return;
     }
 
     spinning = true;
     spinBtn.classList.add('spinning');
     if (turbo) spinBtn.classList.add('turbo-spin');
-    winEl.textContent = '৳0';
+    winEl.textContent = fmt(0);
     winEl.classList.remove('win-glow');
     sfxSpinStart();
 
-    if (isFree) {
-      freeSpins--;
-    } else {
-      balance -= bet;
-      saveBal();
-    }
-
-    // Step 1: Realistic 3D flip-out of existing cards
-    renderGrid({ dealOut: true });
-    await sleep(340);
-
-    // Step 2: Generate & stagger-deal fresh 3D cards column by column
-    let comboIdx = 0;
-    updateMultUI(0);
-    grid = Array.from({ length: COLS }, (_, c) =>
-      Array.from({ length: ROWS }, () => randSym(c))
-    );
-    renderGrid();
-    for (let c = 0; c < COLS; c++) {
-      setTimeout(() => sfxCardDeal(c), Math.round(c * (turbo ? 48 : 96)));
-    }
-    await sleep(820);
-
+    let betCharged = false;
     let roundWin = 0;
-    const multTable = isFree ? FS_MULT : BASE_MULT;
 
-    // Step 3: Cascading combos + Golden Card -> Joker 3D transform
-    while (true) {
-      const { winCells, payout } = findWins();
-      if (winCells.size === 0 || payout <= 0) break;
-
-      const mult = multTable[Math.min(3, comboIdx)];
-      const hitWin = Math.round(payout * mult);
-      roundWin += hitWin;
-      winEl.textContent = fmt(roundWin);
-      winEl.classList.add('win-glow');
-      sfxWin(comboIdx);
-
-      renderGrid({ winSet: winCells });
-      await sleep(560);
-
-      const flipSet = new Set();
-      const jokerSet = new Set();
-      winCells.forEach((key) => {
-        const [c, r] = key.split(',').map(Number);
-        if (grid[c][r].golden) {
-          const isBig = Math.random() < 0.28;
-          grid[c][r] = { sym: isBig ? 'BW' : 'W', golden: false, id: uid++, anim: '' };
-          jokerSet.add(key);
-        } else {
-          flipSet.add(key);
+    try {
+      if (isFree) {
+        freeSpins--;
+      } else if (isRealWallet()) {
+        const betRes = await window.PD_WALLET.bet(bet, window.PD_WALLET.makeTrxId('sa_bet'));
+        if (!betRes.ok) {
+          spinning = false;
+          spinBtn.classList.remove('spinning', 'turbo-spin');
+          autoLoop = false;
+          updateAutoUI();
+          showMiniToast('INSUFFICIENT BALANCE', betRes.error || 'Insufficient balance');
+          return;
         }
-      });
-
-      if (jokerSet.size > 0) sfxJokerFlip();
-      renderGrid({ flipSet, jokerSet });
-      await sleep(420);
-
-      for (let c = 0; c < COLS; c++) {
-        const kept = [];
-        for (let r = ROWS - 1; r >= 0; r--) {
-          if (!flipSet.has(`${c},${r}`)) {
-            grid[c][r].anim = 'cascade';
-            kept.push(grid[c][r]);
-          }
-        }
-        while (kept.length < ROWS) kept.push(randSym(c));
-        kept.reverse();
-        grid[c] = kept;
+        betCharged = true;
+        if (typeof betRes.balance === 'number') { balance = betRes.balance; saveBal(); }
+      } else {
+        balance -= bet;
+        saveBal();
       }
 
-      comboIdx++;
-      updateMultUI(comboIdx, true);
+      // Step 1: Realistic 3D flip-out of existing cards
+      renderGrid({ dealOut: true });
+      await sleep(340);
+
+      // Step 2: Generate & stagger-deal fresh 3D cards column by column
+      let comboIdx = 0;
+      updateMultUI(0);
+      grid = Array.from({ length: COLS }, (_, c) =>
+        Array.from({ length: ROWS }, () => randSym(c))
+      );
       renderGrid();
-      await sleep(540);
-      if (comboIdx > 8) break;
-    }
+      for (let c = 0; c < COLS; c++) {
+        setTimeout(() => sfxCardDeal(c), Math.round(c * (turbo ? 48 : 96)));
+      }
+      await sleep(820);
 
-    // Check Free Spin scatters
-    if (countScatters() >= 3) {
-      freeSpins += 10;
-      sfxFanfare('mega');
-      spawnCoinShower(50, true);
-      showMiniToast('FREE SPINS!', '+10 Free Spins (×2 to ×10)');
-      updateMultUI(comboIdx);
-      await sleep(1100);
-    }
+      const multTable = isFree ? FS_MULT : BASE_MULT;
 
-    if (roundWin > 0) {
-      balance += roundWin;
-      saveBal();
-      if (roundWin >= bet * 5) {
-        await playCelebration(roundWin, bet);
-      } else if (roundWin >= bet * 2) {
-        spawnCoinShower(22, false);
+      // Step 3: Cascading combos + Golden Card -> Joker 3D transform
+      while (true) {
+        const { winCells, payout } = findWins();
+        if (winCells.size === 0 || payout <= 0) break;
+
+        const mult = multTable[Math.min(3, comboIdx)];
+        const hitWin = Math.round(payout * mult);
+        roundWin += hitWin;
+        winEl.textContent = fmt(roundWin);
+        winEl.classList.add('win-glow');
+        sfxWin(comboIdx);
+
+        renderGrid({ winSet: winCells });
+        await sleep(560);
+
+        const flipSet = new Set();
+        const jokerSet = new Set();
+        winCells.forEach((key) => {
+          const [c, r] = key.split(',').map(Number);
+          if (grid[c][r].golden) {
+            const isBig = Math.random() < 0.28;
+            grid[c][r] = { sym: isBig ? 'BW' : 'W', golden: false, id: uid++, anim: '' };
+            jokerSet.add(key);
+          } else {
+            flipSet.add(key);
+          }
+        });
+
+        if (jokerSet.size > 0) sfxJokerFlip();
+        renderGrid({ flipSet, jokerSet });
+        await sleep(420);
+
+        for (let c = 0; c < COLS; c++) {
+          const kept = [];
+          for (let r = ROWS - 1; r >= 0; r--) {
+            if (!flipSet.has(`${c},${r}`)) {
+              grid[c][r].anim = 'cascade';
+              kept.push(grid[c][r]);
+            }
+          }
+          while (kept.length < ROWS) kept.push(randSym(c));
+          kept.reverse();
+          grid[c] = kept;
+        }
+
+        comboIdx++;
+        updateMultUI(comboIdx, true);
+        renderGrid();
+        await sleep(540);
+        if (comboIdx > 8) break;
+      }
+
+      // Check Free Spin scatters
+      if (countScatters() >= 3) {
+        freeSpins += 10;
+        sfxFanfare('mega');
+        spawnCoinShower(50, true);
+        showMiniToast('FREE SPINS!', '+10 Free Spins (×2 to ×10)');
+        updateMultUI(comboIdx);
+        await sleep(1100);
+      }
+
+      if (roundWin > 0) {
+        if (isRealWallet()) {
+          const winRes = await window.PD_WALLET.win(roundWin, window.PD_WALLET.makeTrxId('sa_win'));
+          if (winRes.ok && typeof winRes.balance === 'number') {
+            balance = winRes.balance;
+            saveBal();
+          }
+        } else {
+          balance += roundWin;
+          saveBal();
+        }
+        if (roundWin >= bet * 5) {
+          await playCelebration(roundWin, bet);
+        } else if (roundWin >= bet * 2) {
+          spawnCoinShower(22, false);
+        }
+      }
+    } catch {
+      if (betCharged && isRealWallet()) {
+        await window.PD_WALLET.refund(bet, window.PD_WALLET.makeTrxId('sa_ref'));
+        showMiniToast('ROUND REFUNDED', 'Bet refunded safely.');
       }
     }
 
